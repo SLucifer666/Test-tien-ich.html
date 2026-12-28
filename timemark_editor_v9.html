@@ -749,6 +749,10 @@
   }
 
   function fetchGPSAddress(force) {
+    if (!window.isSecureContext) {
+      setStatus("Cần mở qua link HTTPS để dùng GPS (file máy bị trình duyệt chặn)", "#fb923c");
+      return;
+    }
     if (!navigator.geolocation) {
       setStatus("Thiết bị không hỗ trợ GPS", "#fb923c");
       return;
@@ -788,8 +792,21 @@
       } finally {
         if (timer) clearTimeout(timer);
       }
-    }, () => {
-      setStatus("Chưa cấp quyền GPS (giữ ô cũ)", "#fb923c");
+    }, err => {
+      if (err && err.code === 1) {
+        const msg = String(err.message || "").toLowerCase();
+        if (msg.includes("secure origin") || msg.includes("only secure")) {
+          setStatus("Cần mở qua link HTTPS để dùng GPS (file máy bị chặn)", "#fb923c");
+        } else {
+          setStatus("Bạn đã từ chối quyền Vị trí (mở Cài đặt trình duyệt để cấp lại)", "#fb923c");
+        }
+      } else if (err && err.code === 2) {
+        setStatus("Chưa bắt được tín hiệu GPS (kiểm tra bật Vị trí/GPS)", "#fb923c");
+      } else if (err && err.code === 3) {
+        setStatus("Quá thời gian chờ GPS (thử bấm Lấy GPS lại ở nơi thoáng)", "#fb923c");
+      } else {
+        setStatus("Không lấy được GPS (giữ ô cũ)", "#fb923c");
+      }
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
   }
 
@@ -1256,11 +1273,17 @@
 
     // Viền đứt vàng hỗ trợ kéo thả (không xuất ra ảnh JPG)
     if (!forExport && $("showGuide").checked && state.tool === "drag") {
+      const gpX = 8 * base;
+      const gpY = 4 * base;
+      const gx = Math.max(1, state.bounds.x - gpX);
+      const gy = Math.max(1, state.bounds.y - gpY);
+      const gw = Math.min(w - gx - 1, state.bounds.w + gpX * 2);
+      const gh = Math.min(h - gy - 1, state.bounds.h + gpY * 2);
       ctx.save();
       ctx.strokeStyle = "#facc15";
       ctx.lineWidth = Math.max(2, w * 0.0022);
       ctx.setLineDash([8, 6]);
-      ctx.strokeRect(state.bounds.x, state.bounds.y, state.bounds.w, state.bounds.h);
+      ctx.strokeRect(gx, gy, gw, gh);
       ctx.restore();
     }
   }
