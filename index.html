@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f172a" />
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Timemark Editor v9.3</title>
+<title>Timemark Editor v9.4</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -277,7 +277,7 @@
       <canvas id="cv" width="900" height="1200"></canvas>
     </div>
     <div class="note">
-      <b>v9.3</b>
+      <b>v9.4</b>
       <span>Tỷ lệ:</span>
       <span id="orientBadge" class="badge">Chưa tải ảnh</span>
       <span id="statusText" style="color:#cbd5e1;">Sẵn sàng</span>
@@ -392,7 +392,25 @@
           <div><label>Góc phải - Dòng 1</label><input id="rightLine1" type="text" value="Timemark" /></div>
           <div><label>Góc phải - Dòng 2</label><input id="rightLine2" type="text" value="Máy ảnh" /></div>
         </div>
-        <div class="hint-mini" style="margin:-2px 0 8px;">Mẹo: dùng dấu <code>|</code> ở Dòng 1 để tách màu vàng/trắng (ví dụ: <code>KyThuat|DT</code>).</div>
+        <div class="grid-2">
+          <div>
+            <label for="rightColorMode">Kiểu màu góc phải</label>
+            <select id="rightColorMode">
+              <option value="white" selected>Một màu trắng</option>
+              <option value="twotone">2 màu vàng / trắng (dùng dấu |)</option>
+              <option value="yellow_first">Tô vàng từ đầu tiên</option>
+            </select>
+          </div>
+          <div>
+            <label for="rightSize">Cỡ chữ góc phải</label>
+            <select id="rightSize">
+              <option value="compact" selected>Gọn (khuyên dùng)</option>
+              <option value="normal">Vừa</option>
+              <option value="large">Lớn</option>
+            </select>
+          </div>
+        </div>
+        <div class="hint-mini" style="margin:-2px 0 8px;">Mẹo: chọn <b>2 màu vàng / trắng</b> rồi đặt dấu <code>|</code> ở Dòng 1 để tách màu (vd: <code>KyThuat|DT</code>).</div>
 
         <div class="grid-2">
           <div>
@@ -639,19 +657,24 @@
   }
 
   function saveLogoToStorage(im) {
-    const maxSide = 700;
-    let w = im.naturalWidth || im.width;
-    let h = im.naturalHeight || im.height;
-    if (w > maxSide || h > maxSide) {
-      const r = Math.min(maxSide / w, maxSide / h);
-      w = Math.round(w * r);
-      h = Math.round(h * r);
-    }
-    const tmp = document.createElement("canvas");
-    tmp.width = w;
-    tmp.height = h;
-    tmp.getContext("2d").drawImage(im, 0, 0, w, h);
-    const ok = safeSet(LOGO_STORAGE_KEY, tmp.toDataURL("image/png"));
+    const trySave = maxSide => {
+      let w = im.naturalWidth || im.width;
+      let h = im.naturalHeight || im.height;
+      if (w > maxSide || h > maxSide) {
+        const r = Math.min(maxSide / w, maxSide / h);
+        w = Math.round(w * r);
+        h = Math.round(h * r);
+      }
+      const tmp = document.createElement("canvas");
+      tmp.width = w;
+      tmp.height = h;
+      const tctx = tmp.getContext("2d");
+      tctx.imageSmoothingEnabled = true;
+      tctx.imageSmoothingQuality = "high";
+      tctx.drawImage(im, 0, 0, w, h);
+      return safeSet(LOGO_STORAGE_KEY, tmp.toDataURL("image/png"));
+    };
+    const ok = trySave(1000) || trySave(700);
     if (ok) {
       updateLogoUI(true);
     } else {
@@ -987,60 +1010,71 @@
   function drawLogoWithOutline(im, x, y, dw, dh, outlinePx, base) {
     const w = Math.max(1, Math.ceil(dw));
     const h = Math.max(1, Math.ceil(dh));
-    const roundOutline = Math.round(outlinePx * 2) / 2;
+    const r = Math.round(outlinePx * 2) / 2;
     const roundBase = Math.round(base * 20) / 20;
 
-    if (roundOutline > 0.2) {
+    if (r > 0.2) {
       const needRebuild =
         logoCache.src !== im ||
         logoCache.w !== w ||
         logoCache.h !== h ||
-        logoCache.outlinePx !== roundOutline ||
+        logoCache.outlinePx !== r ||
         logoCache.base !== roundBase;
 
       if (needRebuild) {
-        const pad = Math.ceil(roundOutline * 2.5 + 4 * roundBase);
+        const pad = Math.ceil(r + 4 * roundBase + 4);
         const sCv = document.createElement("canvas");
         sCv.width = w;
         sCv.height = h;
         const sctx = sCv.getContext("2d");
-        sctx.drawImage(im, 0, 0, w, h);
+        sctx.imageSmoothingEnabled = true;
+        sctx.imageSmoothingQuality = "high";
+        sctx.drawImage(im, 0, 0, dw, dh);
         sctx.globalCompositeOperation = "source-in";
-        sctx.fillStyle = "#fff";
+        sctx.fillStyle = "#ffffff";
         sctx.fillRect(0, 0, w, h);
 
         logoCache.canvas.width = w + pad * 2;
         logoCache.canvas.height = h + pad * 2;
         const octx = logoCache.canvas.getContext("2d");
         octx.clearRect(0, 0, logoCache.canvas.width, logoCache.canvas.height);
+        octx.imageSmoothingEnabled = true;
+        octx.imageSmoothingQuality = "high";
 
-        for (let i = 0; i < 24; i++) {
-          const a = (Math.PI * 2 * i) / 24;
-          octx.drawImage(sCv, pad + Math.cos(a) * roundOutline, pad + Math.sin(a) * roundOutline);
-        }
-        for (let i = 0; i < 12; i++) {
-          const a = (Math.PI * 2 * i) / 12;
-          octx.drawImage(sCv, pad + Math.cos(a) * roundOutline * 0.55, pad + Math.sin(a) * roundOutline * 0.55);
+        // Dãn nét tròn đa vòng thích ứng (bước cung <= 0.85px) để viền mịn như vector, hết răng cưa
+        const ringStep = Math.max(1.2, r * 0.35);
+        for (let rr = r; rr > 0.25; rr -= ringStep) {
+          const steps = Math.max(48, Math.min(240, Math.ceil((Math.PI * 2 * rr) / 0.85)));
+          for (let i = 0; i < steps; i++) {
+            const a = (Math.PI * 2 * i) / steps;
+            octx.drawImage(sCv, pad + Math.cos(a) * rr, pad + Math.sin(a) * rr);
+          }
         }
         octx.drawImage(sCv, pad, pad);
 
         logoCache.src = im;
         logoCache.w = w;
         logoCache.h = h;
-        logoCache.outlinePx = roundOutline;
+        logoCache.outlinePx = r;
         logoCache.base = roundBase;
         logoCache.pad = pad;
       }
 
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.22)";
-      ctx.shadowBlur = 3 * base;
-      ctx.shadowOffsetY = 1.2 * base;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.shadowColor = "rgba(0,0,0,0.18)";
+      ctx.shadowBlur = 2.6 * base;
+      ctx.shadowOffsetY = 1.0 * base;
       ctx.drawImage(logoCache.canvas, x - logoCache.pad, y - logoCache.pad);
       ctx.restore();
     }
 
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(im, x, y, dw, dh);
+    ctx.restore();
   }
 
   function requestRender() {
@@ -1149,7 +1183,7 @@
 
     const startY = y;
     let maxW = $("showLogo").checked ? logoW : 0;
-    const outlinePx = (+$("logoOutline").value || 0) * base * 1.1;
+    const outlinePx = (+$("logoOutline").value || 0) * base * 0.60;
 
     // 1. Vẽ Logo
     if ($("showLogo").checked) {
@@ -1269,16 +1303,20 @@
       y += detailLines.length * lineHDetail;
     }
 
-    // 4. Vẽ chữ góc phải dưới (gọn, cân đối, hỗ trợ 2 màu vàng/trắng qua dấu "|")
+    // 4. Vẽ chữ góc phải dưới (tùy chọn màu & cỡ chữ gọn/vừa/lớn)
     if ($("showRightMark").checked) {
       const r1Raw = ($("rightLine1").value || "").trim();
       const r2 = ($("rightLine2").value || "").trim();
       if (r1Raw || r2) {
-        const rSize1 = 17.5 * base;
-        const rSize2 = 13.5 * base;
-        const rGap = 3 * base;
+        const sizeMode = $("rightSize").value || "compact";
+        const sizeMul = sizeMode === "large" ? 1.25 : (sizeMode === "normal" ? 1.10 : 1.0);
+        const rSize1 = 17.5 * base * sizeMul;
+        const rSize2 = 13.5 * base * sizeMul;
+        const rGap = 3 * base * sizeMul;
         const rx = w - Math.round(w * (portrait ? 0.022 : 0.011));
         const ryBase = bottomEdgeY;
+        const colorMode = $("rightColorMode").value || "white";
+
         ctx.save();
         ctx.textAlign = "right";
         ctx.textBaseline = "bottom";
@@ -1290,10 +1328,22 @@
         if (r1Raw) {
           const y1 = r2 ? (ryBase - rSize2 - rGap) : ryBase;
           ctx.font = "600 " + rSize1 + "px " + FONT_STACK;
-          const sepIdx = r1Raw.indexOf("|");
-          if (sepIdx > 0 && sepIdx < r1Raw.length - 1) {
-            const pLeft = r1Raw.slice(0, sepIdx);
-            const pRight = r1Raw.slice(sepIdx + 1);
+          let pLeft = "", pRight = "";
+          if (colorMode === "twotone") {
+            const sepIdx = r1Raw.indexOf("|");
+            if (sepIdx > 0 && sepIdx < r1Raw.length - 1) {
+              pLeft = r1Raw.slice(0, sepIdx);
+              pRight = r1Raw.slice(sepIdx + 1);
+            }
+          } else if (colorMode === "yellow_first") {
+            const cleanText = r1Raw.replace(/\|/g, "");
+            const spIdx = cleanText.indexOf(" ");
+            if (spIdx > 0 && spIdx < cleanText.length - 1) {
+              pLeft = cleanText.slice(0, spIdx);
+              pRight = cleanText.slice(spIdx);
+            }
+          }
+          if (pLeft && pRight) {
             const rightW = ctx.measureText(pRight).width;
             ctx.fillStyle = "#f8fafc";
             ctx.fillText(pRight, rx, y1);
@@ -1357,6 +1407,8 @@
     $("includeClock").checked = Boolean(p.includeClock);
     if (p.rightLine1 != null) $("rightLine1").value = p.rightLine1;
     if (p.rightLine2 != null) $("rightLine2").value = p.rightLine2;
+    $("rightColorMode").value = p.rightColorMode || "white";
+    $("rightSize").value = p.rightSize || "compact";
     $("rx").value = p.x != null ? p.x : 3;
     $("ry").value = p.y != null ? p.y : 72;
     $("rs").value = p.scale != null ? p.scale : 100;
@@ -1529,6 +1581,8 @@
       includeClock: $("includeClock").checked,
       rightLine1: $("rightLine1").value,
       rightLine2: $("rightLine2").value,
+      rightColorMode: $("rightColorMode").value,
+      rightSize: $("rightSize").value,
       x: +$("rx").value,
       y: +$("ry").value,
       scale: +$("rs").value
@@ -1623,7 +1677,7 @@
   [
     "showLogo", "showTitle", "showTime", "showPlace", "showBar",
     "showGuide", "showRightMark", "autoMargin", "titleInput",
-    "rightLine1", "rightLine2", "titleWeight", "detailWeight",
+    "rightLine1", "rightLine2", "rightColorMode", "rightSize", "titleWeight", "detailWeight",
     "logoStyle", "shadowStrength"
   ].forEach(id => {
     $(id).addEventListener("input", requestRender);
@@ -1816,7 +1870,7 @@
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=9_3").then(reg => {
+    navigator.serviceWorker.register("./sw.js?v=9_4").then(reg => {
       reg.update().catch(() => {});
     }).catch(() => {});
   }
