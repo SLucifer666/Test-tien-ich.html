@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f172a" />
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Timemark Editor v9.4</title>
+<title>Timemark Editor v9.5</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -277,7 +277,7 @@
       <canvas id="cv" width="900" height="1200"></canvas>
     </div>
     <div class="note">
-      <b>v9.4</b>
+      <b>v9.5</b>
       <span>Tỷ lệ:</span>
       <span id="orientBadge" class="badge">Chưa tải ảnh</span>
       <span id="statusText" style="color:#cbd5e1;">Sẵn sàng</span>
@@ -396,8 +396,8 @@
           <div>
             <label for="rightColorMode">Kiểu màu góc phải</label>
             <select id="rightColorMode">
-              <option value="white" selected>Một màu trắng</option>
-              <option value="twotone">2 màu vàng / trắng (dùng dấu |)</option>
+              <option value="twotone" selected>2 màu vàng / trắng</option>
+              <option value="white">Một màu trắng</option>
               <option value="yellow_first">Tô vàng từ đầu tiên</option>
             </select>
           </div>
@@ -410,7 +410,8 @@
             </select>
           </div>
         </div>
-        <div class="hint-mini" style="margin:-2px 0 8px;">Mẹo: chọn <b>2 màu vàng / trắng</b> rồi đặt dấu <code>|</code> ở Dòng 1 để tách màu (vd: <code>KyThuat|DT</code>).</div>
+        <div class="range" id="rightSplitRow"><span>Tô vàng</span><input id="rightSplit" type="range" min="1" max="12" value="4" /><span id="vRightSplit">4 ký tự</span></div>
+        <div class="hint-mini" style="margin:-2px 0 8px;">Kéo thanh <b>Tô vàng</b> để chọn số ký tự đầu màu vàng (hoặc gõ dấu <code>|</code> trong Dòng 1 để tự tách). Dòng 2 bạn có thể tự đổi thành <i>Ghi nhận thực địa</i>, tên nhóm...</div>
 
         <div class="grid-2">
           <div>
@@ -714,6 +715,9 @@
     $("vs").textContent = $("rs").value + "%";
     $("vOutline").textContent = $("logoOutline").value;
     $("vBrush").textContent = $("brushSize").value;
+    $("vRightSplit").textContent = $("rightSplit").value + " ký tự";
+    const splitRow = $("rightSplitRow");
+    if (splitRow) splitRow.style.display = $("rightColorMode").value === "twotone" ? "grid" : "none";
   }
 
   function toLocalISO(dt) {
@@ -1303,23 +1307,27 @@
       y += detailLines.length * lineHDetail;
     }
 
-    // 4. Vẽ chữ góc phải dưới (tùy chọn màu & cỡ chữ gọn/vừa/lớn)
+    // 4. Vẽ chữ góc phải dưới (tự động 2 màu vàng #f5bd32 / trắng hoặc 1 màu trắng)
     if ($("showRightMark").checked) {
       const r1Raw = ($("rightLine1").value || "").trim();
       const r2 = ($("rightLine2").value || "").trim();
       if (r1Raw || r2) {
         const sizeMode = $("rightSize").value || "compact";
-        const sizeMul = sizeMode === "large" ? 1.25 : (sizeMode === "normal" ? 1.10 : 1.0);
-        const rSize1 = 17.5 * base * sizeMul;
-        const rSize2 = 13.5 * base * sizeMul;
-        const rGap = 3 * base * sizeMul;
-        const rx = w - Math.round(w * (portrait ? 0.022 : 0.011));
+        const sizeMul = sizeMode === "large" ? 1.25 : (sizeMode === "normal" ? 1.12 : 1.0);
+        const rSize1 = 19 * base * sizeMul;
+        const rSize2 = 14.5 * base * sizeMul;
+        const rGap = 3.5 * base * sizeMul;
+        const rx = w - Math.round(w * (portrait ? 0.028 : 0.013));
         const ryBase = bottomEdgeY;
-        const colorMode = $("rightColorMode").value || "white";
+        const colorMode = $("rightColorMode").value || "twotone";
 
         ctx.save();
         ctx.textAlign = "right";
         ctx.textBaseline = "bottom";
+        ctx.shadowColor = "rgba(0,0,0,0.34)";
+        ctx.shadowBlur = 2.6 * base;
+        ctx.shadowOffsetY = 1.0 * base;
+
         if (r2) {
           ctx.font = "400 " + rSize2 + "px " + FONT_STACK;
           ctx.fillStyle = "rgba(248,250,252,0.88)";
@@ -1334,6 +1342,13 @@
             if (sepIdx > 0 && sepIdx < r1Raw.length - 1) {
               pLeft = r1Raw.slice(0, sepIdx);
               pRight = r1Raw.slice(sepIdx + 1);
+            } else {
+              const cleanText = r1Raw.replace(/\|/g, "");
+              if (cleanText.length >= 2) {
+                const splitAt = Math.max(1, Math.min(cleanText.length - 1, +$("rightSplit").value || Math.ceil(cleanText.length / 2)));
+                pLeft = cleanText.slice(0, splitAt);
+                pRight = cleanText.slice(splitAt);
+              }
             }
           } else if (colorMode === "yellow_first") {
             const cleanText = r1Raw.replace(/\|/g, "");
@@ -1347,7 +1362,7 @@
             const rightW = ctx.measureText(pRight).width;
             ctx.fillStyle = "#f8fafc";
             ctx.fillText(pRight, rx, y1);
-            ctx.fillStyle = "#f5c542";
+            ctx.fillStyle = "#f5bd32";
             ctx.fillText(pLeft, rx - rightW, y1);
           } else {
             ctx.fillStyle = "#f8fafc";
@@ -1407,8 +1422,9 @@
     $("includeClock").checked = Boolean(p.includeClock);
     if (p.rightLine1 != null) $("rightLine1").value = p.rightLine1;
     if (p.rightLine2 != null) $("rightLine2").value = p.rightLine2;
-    $("rightColorMode").value = p.rightColorMode || "white";
+    $("rightColorMode").value = p.rightColorMode || "twotone";
     $("rightSize").value = p.rightSize || "compact";
+    $("rightSplit").value = p.rightSplit != null ? p.rightSplit : 4;
     $("rx").value = p.x != null ? p.x : 3;
     $("ry").value = p.y != null ? p.y : 72;
     $("rs").value = p.scale != null ? p.scale : 100;
@@ -1583,6 +1599,7 @@
       rightLine2: $("rightLine2").value,
       rightColorMode: $("rightColorMode").value,
       rightSize: $("rightSize").value,
+      rightSplit: +$("rightSplit").value,
       x: +$("rx").value,
       y: +$("ry").value,
       scale: +$("rs").value
@@ -1651,6 +1668,8 @@
 
   $("brushSize").oninput = syncRangeLabels;
   $("logoOutline").oninput = () => { syncRangeLabels(); requestRender(); };
+  $("rightSplit").oninput = () => { syncRangeLabels(); requestRender(); };
+  $("rightColorMode").addEventListener("change", () => { syncRangeLabels(); requestRender(); });
 
   const syncTimeFromPickers = () => {
     if (!state.manualTime) {
@@ -1870,7 +1889,7 @@
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=9_4").then(reg => {
+    navigator.serviceWorker.register("./sw.js?v=9_5").then(reg => {
       reg.update().catch(() => {});
     }).catch(() => {});
   }
