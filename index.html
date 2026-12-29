@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f172a" />
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Timemark Editor v9.0</title>
+<title>Timemark Editor v9.1</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -277,7 +277,7 @@
       <canvas id="cv" width="900" height="1200"></canvas>
     </div>
     <div class="note">
-      <b>v9.0</b>
+      <b>v9.1</b>
       <span>Tỷ lệ:</span>
       <span id="orientBadge" class="badge">Chưa tải ảnh</span>
       <span id="statusText" style="color:#cbd5e1;">Sẵn sàng</span>
@@ -726,28 +726,70 @@
     }
   }
 
-  function formatVNAddress(addr, displayName) {
-    if (!addr) {
-      return (displayName || "").split(",").slice(0, 3).map(s => s.trim()).filter(Boolean).join(", ");
-    }
+  function cleanVNParts(parts) {
     const cleanPrefix = s => String(s || "").trim()
-      .replace(/^(tỉnh|thành phố|tp\.?|thị xã|huyện|quận)\s+/i, "")
+      .replace(/^(tỉnh|thành phố|tp\.?|thị xã|huyện|quận|xã|phường|thị trấn)\s+/i, "")
       .trim();
-    const norm = s => String(s || "").toLowerCase()
-      .replace(/^(tỉnh|thành phố|tp\.?|xã|phường|thị trấn|thị xã|huyện|quận)\s+/i, "")
-      .trim();
-
-    const road = addr.house_number && addr.road ? (addr.house_number + " " + addr.road) : (addr.road || "");
-    const commune = addr.suburb || addr.quarter || addr.village || addr.commune ||
-      addr.town || addr.hamlet || addr.city_district || addr.municipality || addr.locality || addr.district || "";
-    const province = addr.state || addr.province || addr.city || addr.county || "";
-
-    const raw = [cleanPrefix(road), cleanPrefix(commune), cleanPrefix(province)].filter(Boolean);
+    const norm = s => cleanPrefix(s).toLowerCase();
     const dedup = [];
-    for (const item of raw) {
-      if (!dedup.some(x => norm(x) === norm(item))) dedup.push(item);
+    for (const raw of parts) {
+      const cleaned = cleanPrefix(raw);
+      if (!cleaned) continue;
+      if (!dedup.some(x => norm(x) === norm(cleaned))) dedup.push(cleaned);
     }
-    return dedup.join(", ") || (displayName || "").trim();
+    return dedup.join(", ");
+  }
+
+  function formatPhotonAddress(props) {
+    if (!props) return "";
+    const road = props.housenumber && props.street
+      ? (props.housenumber + " " + props.street)
+      : (props.street || (props.type === "street" ? props.name : "") || props.name || "");
+    const commune = props.district || props.county || (props.state ? props.city : "") || props.locality || "";
+    const province = props.state || props.city || "";
+    return cleanVNParts([road, commune, province]);
+  }
+
+  function formatBigDataCloudAddress(data) {
+    if (!data) return "";
+    const commune = data.locality || data.city || "";
+    const province = data.principalSubdivision || "";
+    return cleanVNParts([commune, province]);
+  }
+
+  async function fetchJsonWithTimeout(url, timeoutMs) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function reverseGeocodeVN(lat, lon) {
+    // 1. Ưu tiên Photon (có Access-Control-Allow-Origin: *, trả được tên đường VN)
+    try {
+      const photonUrl = "https://photon.komoot.io/reverse?lat=" +
+        encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon);
+      const data = await fetchJsonWithTimeout(photonUrl, 6000);
+      const props = data && data.features && data.features[0] && data.features[0].properties;
+      const text = formatPhotonAddress(props);
+      if (text) return text;
+    } catch (e) {}
+
+    // 2. Dự phòng BigDataCloud (CORS mở hoàn toàn, rất nhanh trên 4G, trả xã/phường + tỉnh)
+    try {
+      const bdcUrl = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" +
+        encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) + "&localityLanguage=vi";
+      const data = await fetchJsonWithTimeout(bdcUrl, 6000);
+      const text = formatBigDataCloudAddress(data);
+      if (text) return text;
+    } catch (e) {}
+
+    return "";
   }
 
   function fetchGPSAddress(force) {
@@ -766,33 +808,20 @@
       const lat = pos.coords.latitude;
       const lon = pos.coords.longitude;
       const coordFallback = lat.toFixed(5) + ", " + lon.toFixed(5);
-      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
 
-      try {
-        const url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
-          encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon) + "&accept-language=vi";
-        const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        const text = formatVNAddress(data.address, data.display_name);
-        if (text && (force || !state.manualPlace)) {
-          $("placeInput").value = text;
-          state.manualPlace = false;
-          requestRender();
-          setStatus("Đã cập nhật vị trí GPS", "#4ade80");
-        }
-      } catch (e) {
-        if (force) {
-          $("placeInput").value = coordFallback;
-          state.manualPlace = false;
-          requestRender();
-          setStatus("Sóng yếu/offline — tạm ghi tọa độ GPS", "#fb923c");
-        } else {
-          setStatus("Không đổi được tên đường (giữ ô cũ)", "#fb923c");
-        }
-      } finally {
-        if (timer) clearTimeout(timer);
+      const text = await reverseGeocodeVN(lat, lon);
+      if (text && (force || !state.manualPlace)) {
+        $("placeInput").value = text;
+        state.manualPlace = false;
+        requestRender();
+        setStatus("Đã cập nhật vị trí GPS", "#4ade80");
+      } else if (force) {
+        $("placeInput").value = coordFallback;
+        state.manualPlace = false;
+        requestRender();
+        setStatus("Sóng yếu/offline — tạm ghi tọa độ GPS", "#fb923c");
+      } else {
+        setStatus("Không đổi được tên đường (giữ ô cũ — thử bấm Lấy GPS)", "#fb923c");
       }
     }, err => {
       if (err && err.code === 1) {
@@ -1770,7 +1799,7 @@
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=9_0").then(reg => {
+    navigator.serviceWorker.register("./sw.js?v=9_1").then(reg => {
       reg.update().catch(() => {});
     }).catch(() => {});
   }
