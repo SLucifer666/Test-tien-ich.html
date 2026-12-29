@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f172a" />
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Timemark Editor v10.3</title>
+<title>Timemark Editor v10.5</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -495,7 +495,7 @@
     <button id="btnOpenDrawer" type="button" class="icon-btn" aria-label="Mở cài đặt nâng cao" aria-controls="settingsDrawer" aria-expanded="false">
       <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
     </button>
-    <div class="brand-title">Timemark<span class="brand-ver">v10.3</span></div>
+    <div class="brand-title">Timemark<span class="brand-ver">v10.5</span></div>
   </div>
   <div class="gps-chip" id="topStatusChip" title="Trạng thái">
     <span class="gps-dot" id="topStatusDot"></span>
@@ -643,6 +643,7 @@
           <span id="logoStatus">Logo mặc định</span>
           <button id="btnClearLogo" type="button" class="btn-sm" style="display:none;">Xóa logo lưu</button>
         </div>
+        <div class="hint-mini">Chỉ tự tách nền đen (lỗi lưu qua Zalo/iPhone). Logo nền trắng hoặc màu khác sẽ giữ nguyên như gốc; logo quá nhỏ/dư viền trong suốt sẽ tự căn cỡ chuẩn.</div>
       </div>
 
       <div class="row">
@@ -750,7 +751,7 @@
       <input id="jsonInput" type="file" accept="application/json" style="display:none;" />
     </div>
 
-    <div class="drawer-note">Timemark Editor v10.3 · Tự nhớ cài đặt, logo &amp; preset trên máy</div>
+    <div class="drawer-note">Timemark Editor v10.5 · Tự nhớ cài đặt, logo &amp; preset trên máy</div>
   </div>
 </aside>
 
@@ -1120,11 +1121,11 @@
     $("toolClearMask").disabled = !hasStrokes;
   }
 
-  function updateLogoUI(saved, warnText) {
+  function updateLogoUI(saved, warnText, color) {
     const st = $("logoStatus");
     if (warnText) {
       st.textContent = warnText;
-      st.style.color = "#fb923c";
+      st.style.color = color || (saved ? "#4ade80" : "#fb923c");
     } else {
       st.textContent = saved ? "Đã lưu logo tùy chỉnh" : "Logo mặc định";
       st.style.color = saved ? "#4ade80" : "#94a3b8";
@@ -1132,27 +1133,181 @@
     $("btnClearLogo").style.display = saved ? "inline-block" : "none";
   }
 
+  // Chỉ tự tách nền/viền đen đặc (lỗi ảnh PNG qua Zalo/iOS Photos).
+  // Giữ nguyên logo có nền trắng hoặc màu khác màu đen.
+  // Tự cắt viền trong suốt thừa & phóng nhẹ nếu logo quá nhỏ để cân đối như form mặc định.
+  function cleanLogoCanvas(im, maxSide) {
+    let w = im.naturalWidth || im.width;
+    let h = im.naturalHeight || im.height;
+    if (!w || !h) return { canvas: null, cleaned: false, trimmed: false, upscaled: false };
+    const limit = maxSide || 1000;
+    if (w > limit || h > limit) {
+      const r = Math.min(limit / w, limit / h);
+      w = Math.max(1, Math.round(w * r));
+      h = Math.max(1, Math.round(h * r));
+    }
+    let tmp = document.createElement("canvas");
+    tmp.width = w;
+    tmp.height = h;
+    let tctx = tmp.getContext("2d");
+    tctx.clearRect(0, 0, w, h);
+    tctx.imageSmoothingEnabled = true;
+    tctx.imageSmoothingQuality = "high";
+    tctx.drawImage(im, 0, 0, w, h);
+
+    let cleaned = false;
+    let trimmed = false;
+    let upscaled = false;
+
+    try {
+      const imgData = tctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const sample = (x, y) => {
+        const i = (y * w + x) * 4;
+        return [d[i], d[i + 1], d[i + 2], d[i + 3]];
+      };
+      const ix = Math.min(w - 1, 2), iy = Math.min(h - 1, 2);
+      const corners = [
+        sample(ix, iy),
+        sample(Math.max(0, w - 1 - ix), iy),
+        sample(ix, Math.max(0, h - 1 - iy)),
+        sample(Math.max(0, w - 1 - ix), Math.max(0, h - 1 - iy))
+      ];
+      // Chỉ xử lý tách nền nếu cả 4 góc đều đặc (mất trong suốt) và đồng màu ĐEN
+      const allOpaque = corners.every(c => c[3] >= 220);
+      if (allOpaque) {
+        const avgR = (corners[0][0] + corners[1][0] + corners[2][0] + corners[3][0]) / 4;
+        const avgG = (corners[0][1] + corners[1][1] + corners[2][1] + corners[3][1]) / 4;
+        const avgB = (corners[0][2] + corners[1][2] + corners[2][2] + corners[3][2]) / 4;
+        const uniform = corners.every(c =>
+          Math.abs(c[0] - avgR) <= 28 &&
+          Math.abs(c[1] - avgG) <= 28 &&
+          Math.abs(c[2] - avgB) <= 28
+        );
+        const isDarkBg = uniform && avgR <= 42 && avgG <= 42 && avgB <= 42;
+
+        if (isDarkBg) {
+          const t0 = 28, t1 = 64;
+          let kept = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            const dr = d[i] - avgR, dg = d[i + 1] - avgG, db = d[i + 2] - avgB;
+            const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+            if (dist <= t0) {
+              d[i + 3] = 0;
+            } else if (dist < t1) {
+              const f = (dist - t0) / (t1 - t0);
+              d[i + 3] = Math.round(d[i + 3] * f);
+              if (d[i + 3] > 20) kept++;
+            } else if (d[i + 3] > 20) {
+              kept++;
+            }
+          }
+          // Đảm bảo không vô tình xóa sạch logo (giữ lại ít nhất 2% pixel)
+          if (kept > w * h * 0.02) {
+            tctx.putImageData(imgData, 0, 0);
+            cleaned = true;
+          }
+        }
+      }
+
+      // Cắt sát vùng trong suốt thừa (chỉ áp dụng với pixel alpha <= 20; KHÔNG đụng tới nền trắng/màu)
+      let minX = w, minY = h, maxX = -1, maxY = -1;
+      for (let y = 0; y < h; y++) {
+        const row = y * w * 4;
+        for (let x = 0; x < w; x++) {
+          if (d[row + x * 4 + 3] > 20) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX >= minX && maxY >= minY) {
+        const bw = maxX - minX + 1;
+        const bh = maxY - minY + 1;
+        const pad = Math.max(1, Math.round(Math.min(bw, bh) * 0.015));
+        const sx = Math.max(0, minX - pad);
+        const sy = Math.max(0, minY - pad);
+        const ex = Math.min(w - 1, maxX + pad);
+        const ey = Math.min(h - 1, maxY + pad);
+        const tw = ex - sx + 1;
+        const th = ey - sy + 1;
+        if (tw >= 4 && th >= 4 && (tw < w * 0.96 || th < h * 0.96)) {
+          const cropCv = document.createElement("canvas");
+          cropCv.width = tw;
+          cropCv.height = th;
+          const cctx = cropCv.getContext("2d");
+          cctx.imageSmoothingEnabled = true;
+          cctx.imageSmoothingQuality = "high";
+          cctx.drawImage(tmp, sx, sy, tw, th, 0, 0, tw, th);
+          tmp = cropCv;
+          w = tw;
+          h = th;
+          trimmed = true;
+        }
+      }
+    } catch (e) {}
+
+    // Nếu logo nạp vào quá nhỏ, kéo kích thước lên mượt để sắc nét & cân đối như form mặc định
+    const curMax = Math.max(w, h);
+    if (curMax > 0 && curMax < 420) {
+      const targetMax = Math.min(limit, 480);
+      const scale = Math.min(4, targetMax / curMax);
+      if (scale > 1.08) {
+        const nw = Math.max(1, Math.round(w * scale));
+        const nh = Math.max(1, Math.round(h * scale));
+        const upCv = document.createElement("canvas");
+        upCv.width = nw;
+        upCv.height = nh;
+        const uctx = upCv.getContext("2d");
+        uctx.imageSmoothingEnabled = true;
+        uctx.imageSmoothingQuality = "high";
+        uctx.drawImage(tmp, 0, 0, nw, nh);
+        tmp = upCv;
+        upscaled = true;
+      }
+    }
+
+    return { canvas: tmp, cleaned, trimmed, upscaled };
+  }
+
+  function logoProcessLabel(info, isOld) {
+    if (info.cleaned && (info.trimmed || info.upscaled)) {
+      return isOld ? "Đã tự tách nền đen & căn cỡ logo cũ" : "Đã tách nền đen & căn cỡ logo";
+    }
+    if (info.cleaned) {
+      return isOld ? "Đã tự tách nền đen logo cũ (iOS/Zalo)" : "Đã lưu & tự tách nền đen";
+    }
+    if (info.trimmed || info.upscaled) {
+      return isOld ? "Đã tự căn cỡ logo cũ chuẩn form" : "Đã lưu & tự căn cỡ logo chuẩn";
+    }
+    return "";
+  }
+
   function saveLogoToStorage(im) {
     const trySave = maxSide => {
-      let w = im.naturalWidth || im.width;
-      let h = im.naturalHeight || im.height;
-      if (w > maxSide || h > maxSide) {
-        const r = Math.min(maxSide / w, maxSide / h);
-        w = Math.round(w * r);
-        h = Math.round(h * r);
-      }
-      const tmp = document.createElement("canvas");
-      tmp.width = w;
-      tmp.height = h;
-      const tctx = tmp.getContext("2d");
-      tctx.imageSmoothingEnabled = true;
-      tctx.imageSmoothingQuality = "high";
-      tctx.drawImage(im, 0, 0, w, h);
-      return safeSet(LOGO_STORAGE_KEY, tmp.toDataURL("image/png"));
+      const res = cleanLogoCanvas(im, maxSide);
+      if (!res.canvas) return { ok: false, cleaned: false, trimmed: false, upscaled: false, dataUrl: "" };
+      const dataUrl = res.canvas.toDataURL("image/png");
+      const ok = safeSet(LOGO_STORAGE_KEY, dataUrl);
+      return { ok, cleaned: res.cleaned, trimmed: res.trimmed, upscaled: res.upscaled, dataUrl };
     };
-    const ok = trySave(1000) || trySave(700);
-    if (ok) updateLogoUI(true);
-    else updateLogoUI(false, "Logo quá nặng, chỉ dùng tạm phiên này");
+    let saved = trySave(1000);
+    if (!saved.ok) saved = trySave(700);
+    const modified = saved.cleaned || saved.trimmed || saved.upscaled;
+    if (modified && saved.dataUrl) {
+      const fixed = new Image();
+      fixed.onload = () => {
+        state.logo = fixed;
+        logoCache.src = null;
+        requestRender();
+      };
+      fixed.src = saved.dataUrl;
+    }
+    if (saved.ok) updateLogoUI(true, logoProcessLabel(saved, false), "#4ade80");
+    else updateLogoUI(false, "Logo quá nặng, chỉ dùng tạm phiên này", "#fb923c");
+    return saved;
   }
 
   function loadSavedLogo() {
@@ -1160,6 +1315,20 @@
     if (!saved) { updateLogoUI(false); return; }
     const im = new Image();
     im.onload = () => {
+      const res = cleanLogoCanvas(im, 1000);
+      if ((res.cleaned || res.trimmed || res.upscaled) && res.canvas) {
+        const dataUrl = res.canvas.toDataURL("image/png");
+        safeSet(LOGO_STORAGE_KEY, dataUrl);
+        const fixed = new Image();
+        fixed.onload = () => {
+          state.logo = fixed;
+          logoCache.src = null;
+          updateLogoUI(true, logoProcessLabel(res, true), "#4ade80");
+          requestRender();
+        };
+        fixed.src = dataUrl;
+        return;
+      }
       state.logo = im;
       logoCache.src = null;
       updateLogoUI(true);
@@ -1925,8 +2094,9 @@
       } else {
         state.logo = im;
         logoCache.src = null;
-        saveLogoToStorage(im);
-        setStatus("Đã cập nhật logo PNG", "#4ade80");
+        const info = saveLogoToStorage(im);
+        const msg = logoProcessLabel(info, false) || "Đã lưu logo PNG (giữ nguyên nền gốc)";
+        setStatus(msg, "#4ade80");
       }
       requestRender();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
@@ -2342,7 +2512,7 @@
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=10_3").then(reg => {
+    navigator.serviceWorker.register("./sw.js?v=10_5").then(reg => {
       reg.update().catch(() => {});
     }).catch(() => {});
   }
