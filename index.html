@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f172a" />
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Timemark Editor v9.6</title>
+<title>Timemark Editor v10.0</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -26,8 +26,101 @@
     font-family: system-ui, -apple-system, Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
-    padding: 12px;
+    padding: 0 10px 18px;
   }
+  body.drawer-open { overflow: hidden; }
+
+  /* Thanh trên cùng tối giản với nút tròn 3 gạch */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 10px 2px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex: 0 0 auto;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .icon-btn:hover, .icon-btn:active {
+    background: #273449;
+    border-color: var(--accent);
+  }
+  .menu-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 16px;
+  }
+  .menu-lines span {
+    display: block;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--text);
+  }
+  .brand-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-ver {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    margin-left: 4px;
+  }
+  .gps-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    max-width: 52vw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gps-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--muted);
+    flex: 0 0 auto;
+  }
+
+  /* Bố cục chính */
   .app {
     max-width: 1120px;
     margin: 0 auto;
@@ -37,13 +130,13 @@
     align-items: start;
   }
   @media (max-width: 900px) {
-    .app { grid-template-columns: 1fr; }
+    .app { grid-template-columns: 1fr; gap: 10px; }
   }
   .card {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px;
+    border-radius: 14px;
+    padding: 11px;
     min-width: 0;
   }
   .canvas-wrap {
@@ -54,27 +147,67 @@
     justify-content: center;
     align-items: center;
     min-height: 240px;
-    max-height: 72vh;
+    max-height: 68vh;
     touch-action: none;
     position: relative;
   }
   canvas {
     max-width: 100%;
-    max-height: 72vh;
+    max-height: 68vh;
     width: auto;
     height: auto;
     display: block;
     border-radius: 8px;
   }
-  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.45;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+  }
+  .photo-meta {
+    font-size: 11px;
+    color: #38bdf8;
+    margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Preset 1 dòng cuộn ngang */
+  .presets-scroll {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .presets-scroll::-webkit-scrollbar { display: none; }
   .preset-btn {
-    padding: 7px 11px;
+    flex: 0 0 auto;
+    padding: 7px 12px;
     border-radius: 999px;
     font-size: 12px;
     border: 1px solid var(--border);
     background: var(--panel2);
     color: var(--text);
     cursor: pointer;
+    white-space: nowrap;
   }
   .preset-btn.active {
     background: var(--accent);
@@ -82,21 +215,20 @@
     border-color: var(--accent);
     font-weight: 700;
   }
+
+  .source-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .grid-2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
     margin-bottom: 8px;
   }
-  @media (max-width: 480px) {
+  @media (max-width: 420px) {
     .grid-2 { grid-template-columns: 1fr; }
+    .grid-2.keep-2 { grid-template-columns: 1fr 1fr; }
   }
-  .grid-1 {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
+  .row { margin-bottom: 8px; }
+  .row:last-child { margin-bottom: 0; }
   label {
     display: block;
     font-size: 12px;
@@ -124,46 +256,70 @@
     textarea,
     select { font-size: 16px; }
   }
-  textarea { min-height: 68px; resize: vertical; }
-  .row { margin-bottom: 8px; }
+  textarea { min-height: 60px; resize: vertical; }
+  .inline-row { display: flex; gap: 6px; align-items: center; }
+  .inline-row input { flex: 1; min-width: 0; }
+  .inline-row button { flex: 0 0 auto; padding: 8px 11px; font-size: 12px; white-space: nowrap; }
+
+  .tools-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .tools-row button {
+    padding: 7px 10px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+  .brush-bar {
+    display: none;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+  }
+  .brush-bar.visible { display: block; }
+
   .toggles {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 6px;
-    margin: 8px 0;
   }
   .tog {
     display: flex;
-    gap: 6px;
+    gap: 7px;
     align-items: center;
     background: var(--panel2);
     border: 1px solid var(--border);
-    padding: 7px 8px;
+    padding: 8px 9px;
     border-radius: 8px;
     font-size: 12px;
     color: var(--text);
     cursor: pointer;
     margin: 0;
   }
+  .tog.full { grid-column: 1 / -1; }
   .range {
     display: grid;
-    grid-template-columns: 80px 1fr 48px;
+    grid-template-columns: 76px 1fr 48px;
     gap: 8px;
     align-items: center;
     font-size: 12px;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
   }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .range:last-child { margin-bottom: 0; }
   button {
     border: 1px solid var(--border);
     background: var(--panel2);
     color: var(--text);
     padding: 9px 12px;
-    border-radius: 8px;
+    border-radius: 9px;
     font-weight: 600;
     cursor: pointer;
     font-size: 13px;
-    transition: opacity 0.15s ease;
+    transition: opacity 0.15s ease, border-color 0.15s ease;
   }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   button.primary {
@@ -176,91 +332,25 @@
     color: #f8fafc;
     border-color: #2563eb;
   }
-  button.active { outline: 2px solid var(--accent); }
-  .note {
-    font-size: 12px;
-    color: var(--muted);
-    margin-top: 8px;
-    line-height: 1.5;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
+  button.active {
+    outline: 2px solid var(--accent);
+    border-color: var(--accent);
   }
-  .badge {
-    display: inline-block;
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: #0b1220;
-    border: 1px solid var(--border);
-    color: var(--accent);
-  }
+  .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 6px; }
+  .hint-mini { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
   .logo-status {
     font-size: 11px;
     color: #38bdf8;
-    margin-top: 4px;
+    margin-top: 5px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 6px;
   }
-  .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
-  .source-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .hint-mini { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
-  .place-row { display: flex; gap: 6px; align-items: center; }
-  .place-row input { flex: 1; min-width: 0; }
-  .place-row button { flex: 0 0 auto; padding: 8px 11px; font-size: 12px; }
-  .preset-edit-row { display: flex; gap: 6px; align-items: center; }
-  .preset-edit-row input { flex: 1; min-width: 0; }
-  .preset-edit-row button { flex: 0 0 auto; }
-
-  .collapse-box {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--panel2);
-    margin: 8px 0;
-    overflow: hidden;
-  }
-  .collapse-hdr {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 9px 12px;
-    background: transparent;
-    border: none;
-    border-radius: 0;
-    color: var(--text);
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    text-align: left;
-  }
-  .collapse-hdr:hover { background: rgba(255,255,255,0.03); }
-  .collapse-sign {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    color: var(--accent);
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 1;
-  }
-  .collapse-body {
-    padding: 10px;
-    border-top: 1px solid var(--border);
-    display: none;
-  }
-  .collapse-box.open .collapse-body { display: block; }
-  .section-divider {
+  .section-gap {
     margin-top: 10px;
-    border-top: 1px solid var(--border);
     padding-top: 10px;
+    border-top: 1px solid var(--border);
   }
   .export-bar {
     display: grid;
@@ -268,39 +358,262 @@
     gap: 8px;
     margin-top: 10px;
   }
+
+  /* Ngăn kéo cài đặt phụ trượt từ cạnh trái */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(2, 6, 23, 0.62);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 70;
+    width: min(88vw, 360px);
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    transform: translateX(-102%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 12px 0 36px rgba(0, 0, 0, 0.45);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex: 0 0 auto;
+  }
+  .drawer-head-title {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .drawer-head-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .drawer-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 12px 24px;
+  }
+  .drawer-group {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px;
+    margin-bottom: 10px;
+  }
+  .drawer-group-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin: 0 0 9px;
+  }
+  .form-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--panel2);
+    border: 1px solid var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .form-chip span:last-child {
+    font-size: 11px;
+    color: var(--accent);
+  }
+  .drawer-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .danger-btn {
+    border-color: rgba(251, 146, 60, 0.45);
+    color: #fdba74;
+    grid-column: 1 / -1;
+  }
+  .drawer-note {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.45;
+    text-align: center;
+    padding: 4px 8px 0;
+  }
 </style>
 </head>
 <body>
-<div class="app">
-  <div class="card">
+
+<!-- Thanh trên cùng tối giản -->
+<header class="topbar">
+  <div class="topbar-left">
+    <button id="btnOpenDrawer" type="button" class="icon-btn" aria-label="Mở cài đặt nâng cao" aria-controls="settingsDrawer" aria-expanded="false">
+      <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+    </button>
+    <div class="brand-title">Timemark<span class="brand-ver">v10.0</span></div>
+  </div>
+  <div class="gps-chip" id="topStatusChip" title="Trạng thái">
+    <span class="gps-dot" id="topStatusDot"></span>
+    <span id="topStatusLabel">Sẵn sàng</span>
+  </div>
+</header>
+
+<!-- Giao diện chính: chỉ chứa các thao tác thường xuyên -->
+<main class="app">
+  <!-- Khung ảnh xem trước -->
+  <section class="card">
     <div class="canvas-wrap">
       <canvas id="cv" width="900" height="1200"></canvas>
     </div>
     <div class="note">
-      <b>v9.6</b>
-      <span>Tỷ lệ:</span>
       <span id="orientBadge" class="badge">Chưa tải ảnh</span>
       <span id="statusText" style="color:#cbd5e1;">Sẵn sàng</span>
     </div>
-  </div>
+  </section>
 
-  <div class="card">
-    <div class="grid-1">
-      <div>
-        <label>Ảnh gốc</label>
-        <div class="source-btns">
-          <button id="btnCamera" type="button" class="primary">Máy ảnh</button>
-          <button id="btnGallery" type="button">Bộ sưu tập</button>
-        </div>
-        <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
-        <input id="galleryInput" type="file" accept="image/*" style="display:none;" />
-        <div class="logo-status">
-          <span id="photoName">Chưa chọn ảnh gốc</span>
-        </div>
-        <div class="hint-mini">Chụp ảnh tự lấy GPS vị trí hiện tại &amp; ngày chụp; bạn vẫn sửa lại ở các ô bên dưới bất cứ lúc nào.</div>
+  <!-- Bảng điều khiển nhanh -->
+  <section class="card">
+    <!-- Ảnh gốc -->
+    <div class="source-btns">
+      <button id="btnCamera" type="button" class="primary">Máy ảnh</button>
+      <button id="btnGallery" type="button">Bộ sưu tập</button>
+    </div>
+    <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
+    <input id="galleryInput" type="file" accept="image/*" style="display:none;" />
+    <div class="photo-meta" id="photoName">Chưa chọn ảnh gốc</div>
+
+    <!-- Preset nhanh 1 dòng vuốt ngang -->
+    <div class="section-gap">
+      <label>Preset nhanh (1 chạm)</label>
+      <div class="presets-scroll" id="presetBar"></div>
+    </div>
+
+    <!-- Nội dung chính sửa thường xuyên -->
+    <div class="section-gap">
+      <div class="row">
+        <label>Tiêu đề (Enter để xuống dòng)</label>
+        <textarea id="titleInput">Chiến dịch tư vấn kỹ thuật</textarea>
       </div>
 
-      <div>
+      <div class="grid-2 keep-2">
+        <div>
+          <label>Ngày</label>
+          <input id="datePicker" type="date" />
+        </div>
+        <div>
+          <label>Giờ (tuỳ chọn)</label>
+          <input id="clockPicker" type="time" />
+        </div>
+      </div>
+
+      <div class="row">
+        <label>Hiển thị thời gian</label>
+        <div class="inline-row">
+          <input id="timeInput" type="text" value="" />
+          <button id="btnAutoDate" type="button">Tính Thứ</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <label>Vị trí</label>
+        <div class="inline-row">
+          <input id="placeInput" type="text" value="2a ĐT844, Tràm Chim, Đồng Tháp" />
+          <button id="btnGPS" type="button">Lấy GPS</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Công cụ nhanh trên ảnh -->
+    <div class="tools-row">
+      <button id="toolDrag" type="button" class="active">Kéo chữ</button>
+      <button id="toolErase" type="button">Cọ xóa</button>
+      <button id="btnAutoAlign" type="button">Căn lề</button>
+    </div>
+
+    <!-- Thanh cỡ cọ & hoàn tác chỉ hiện khi đang bật Cọ xóa -->
+    <div class="brush-bar" id="brushBar">
+      <div class="range" style="margin-bottom:8px;">
+        <span>Cỡ cọ</span>
+        <input id="brushSize" type="range" min="10" max="90" value="32" />
+        <span id="vBrush">32</span>
+      </div>
+      <div class="source-btns">
+        <button id="toolUndoMask" type="button" disabled>Hoàn tác</button>
+        <button id="toolClearMask" type="button" disabled>Xóa hết nét</button>
+      </div>
+    </div>
+
+    <!-- Xuất & Chia sẻ -->
+    <div class="export-bar">
+      <button class="primary" id="btnExport" type="button">Xuất JPG</button>
+      <button class="secondary" id="btnShare" type="button">Chia sẻ (Zalo...)</button>
+    </div>
+
+    <div class="hint-mini" style="margin-top:8px;text-align:center;">
+      Chạm nút <b>☰</b> góc trên trái để chỉnh Logo, Góc phải, Kiểu chữ &amp; Quản lý Preset.
+    </div>
+  </section>
+</main>
+
+<!-- Lớp nền mờ & Ngăn kéo cài đặt phụ (mở bằng dấu 3 gạch) -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="settingsDrawer" aria-hidden="true" aria-label="Cài đặt nâng cao">
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-head-title">Tinh chỉnh nâng cao</div>
+      <div class="drawer-head-sub">Mọi thay đổi đều tự lưu lại</div>
+    </div>
+    <button id="btnCloseDrawer" type="button" class="icon-btn" aria-label="Đóng cài đặt">✕</button>
+  </div>
+
+  <div class="drawer-body">
+    <!-- Nhóm 1: Form bố cục (chừa sẵn để mở rộng đa Form) -->
+    <div class="drawer-group">
+      <div class="drawer-group-title">Mẫu Form bố cục</div>
+      <div class="form-chip">
+        <span>Cổ điển · Vạch vàng</span>
+        <span>Đang dùng</span>
+      </div>
+      <div class="hint-mini">Các form mới sau này sẽ xuất hiện ngay tại đây để bạn chuyển nhanh 1 chạm.</div>
+    </div>
+
+    <!-- Nhóm 2: Hiển thị & Logo -->
+    <div class="drawer-group">
+      <div class="drawer-group-title">Hiển thị &amp; Logo</div>
+      <div class="toggles" style="margin-bottom:10px;">
+        <label class="tog"><input id="showLogo" type="checkbox" checked />Logo</label>
+        <label class="tog"><input id="showTitle" type="checkbox" checked />Tiêu đề</label>
+        <label class="tog"><input id="showTime" type="checkbox" checked />Thời gian</label>
+        <label class="tog"><input id="showPlace" type="checkbox" checked />Vị trí</label>
+        <label class="tog"><input id="showBar" type="checkbox" checked />Vạch vàng</label>
+        <label class="tog"><input id="showGuide" type="checkbox" checked />Viền khung</label>
+        <label class="tog full"><input id="includeClock" type="checkbox" />Kèm giờ chụp (HH:MM) trước ngày</label>
+        <label class="tog full"><input id="showRightMark" type="checkbox" checked />Hiện chữ góc phải</label>
+        <label class="tog full"><input id="autoMargin" type="checkbox" checked />Tự căn chỉnh lề &amp; bẻ dòng (Ngang / Dọc)</label>
+      </div>
+
+      <div class="row">
         <label>Logo PNG (tự nhớ sau khi nạp)</label>
         <input id="logoInput" type="file" accept="image/*" />
         <div class="logo-status">
@@ -308,176 +621,113 @@
           <button id="btnClearLogo" type="button" class="btn-sm" style="display:none;">Xóa logo lưu</button>
         </div>
       </div>
+
+      <div class="row">
+        <label for="logoStyle">Kiểu hiển thị Logo</label>
+        <select id="logoStyle">
+          <option value="borderless" selected>Viền trắng ôm theo nét logo</option>
+          <option value="full">Thẻ trắng + Crop Protection</option>
+          <option value="compact">Thẻ trắng gọn</option>
+        </select>
+      </div>
+
+      <div class="range">
+        <span>Viền logo</span>
+        <input id="logoOutline" type="range" min="0" max="12" value="5.5" step="0.5" />
+        <span id="vOutline">5.5</span>
+      </div>
     </div>
 
-    <div class="section-divider">
-      <label>Preset nhanh (1 chạm)</label>
-      <div class="presets" id="presetBar"></div>
-      <div class="preset-edit-row">
-        <input id="presetName" type="text" placeholder="Tên preset mới (hoặc tên đang chọn)" />
-        <button id="btnSavePreset" type="button">Lưu</button>
+    <!-- Nhóm 3: Góc phải, kiểu chữ & vị trí -->
+    <div class="drawer-group">
+      <div class="drawer-group-title">Góc phải, kiểu chữ &amp; vị trí</div>
+      <div class="grid-2 keep-2">
+        <div><label>Góc phải - Dòng 1</label><input id="rightLine1" type="text" value="Timemark" /></div>
+        <div><label>Góc phải - Dòng 2</label><input id="rightLine2" type="text" value="Máy ảnh" /></div>
+      </div>
+      <div class="grid-2 keep-2">
+        <div>
+          <label for="rightColorMode">Kiểu màu</label>
+          <select id="rightColorMode">
+            <option value="twotone" selected>2 màu vàng / trắng</option>
+            <option value="white">Một màu trắng</option>
+            <option value="yellow_first">Tô vàng từ đầu</option>
+          </select>
+        </div>
+        <div>
+          <label for="rightSize">Cỡ chữ góc phải</label>
+          <select id="rightSize">
+            <option value="compact" selected>Gọn</option>
+            <option value="normal">Vừa</option>
+            <option value="large">Lớn</option>
+          </select>
+        </div>
+      </div>
+      <div class="range" id="rightSplitRow">
+        <span>Tô vàng</span>
+        <input id="rightSplit" type="range" min="1" max="12" value="4" />
+        <span id="vRightSplit">4 ký tự</span>
+      </div>
+      <div class="hint-mini" style="margin:-2px 0 10px;">Dòng 2 có thể đổi thành <i>Ghi nhận thực địa</i>, tên đội/nhóm... hoặc gõ dấu <code>|</code> ở Dòng 1 để tự tách màu.</div>
+
+      <div class="grid-2 keep-2">
+        <div>
+          <label for="titleWeight">Đậm Tiêu đề</label>
+          <select id="titleWeight">
+            <option value="700" selected>Đậm (700)</option>
+            <option value="800">Siêu đậm (800)</option>
+            <option value="600">Bán đậm (600)</option>
+          </select>
+        </div>
+        <div>
+          <label for="detailWeight">Đậm Ngày / Vị trí</label>
+          <select id="detailWeight">
+            <option value="400" selected>Mảnh (400)</option>
+            <option value="500">Vừa (500)</option>
+            <option value="600">Bán đậm (600)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <label for="shadowStrength">Độ nét bóng chữ</label>
+        <select id="shadowStrength">
+          <option value="high">Đậm rõ</option>
+          <option value="medium" selected>Vừa (Khuyên dùng)</option>
+          <option value="low">Nhẹ</option>
+        </select>
+      </div>
+
+      <div class="range"><span>X (%)</span><input id="rx" type="range" min="0" max="85" value="3" /><span id="vx">3%</span></div>
+      <div class="range"><span>Y (%)</span><input id="ry" type="range" min="0" max="85" value="72" /><span id="vy">72%</span></div>
+      <div class="range"><span>Tỷ lệ (%)</span><input id="rs" type="range" min="50" max="180" value="100" /><span id="vs">100%</span></div>
+    </div>
+
+    <!-- Nhóm 4: Quản lý Preset & Sao lưu -->
+    <div class="drawer-group">
+      <div class="drawer-group-title">Quản lý Preset &amp; Sao lưu</div>
+      <div class="inline-row">
+        <input id="presetName" type="text" placeholder="Tên preset mới (hoặc đang chọn)" />
+        <button id="btnSavePreset" type="button" class="primary">Lưu</button>
         <button id="btnDelPreset" type="button">Xóa</button>
       </div>
-    </div>
-
-    <div class="actions">
-      <button id="toolDrag" type="button" class="active">Kéo chữ</button>
-      <button id="toolErase" type="button">Cọ xóa</button>
-      <button id="toolUndoMask" type="button" disabled>Hoàn tác</button>
-      <button id="toolClearMask" type="button" disabled>Xóa hết nét</button>
-      <button id="btnAutoAlign" type="button">Căn lề lại</button>
-    </div>
-    <div class="range" style="margin-top:8px;">
-      <span>Cỡ cọ</span>
-      <input id="brushSize" type="range" min="10" max="90" value="32" />
-      <span id="vBrush">32</span>
-    </div>
-
-    <div class="collapse-box" id="secToggles">
-      <button type="button" class="collapse-hdr" data-target="secToggles" aria-expanded="false">
-        <span>Tùy chọn hiển thị &amp; căn lề</span>
-        <span class="collapse-sign">+</span>
-      </button>
-      <div class="collapse-body">
-        <div class="toggles" style="margin:0;">
-          <label class="tog"><input id="showLogo" type="checkbox" checked />Logo</label>
-          <label class="tog"><input id="showTitle" type="checkbox" checked />Tiêu đề</label>
-          <label class="tog"><input id="showTime" type="checkbox" checked />Thời gian</label>
-          <label class="tog"><input id="showPlace" type="checkbox" checked />Vị trí</label>
-          <label class="tog"><input id="showBar" type="checkbox" checked />Vạch vàng</label>
-          <label class="tog"><input id="showGuide" type="checkbox" checked />Viền khung</label>
-          <label class="tog" style="grid-column:span 3;"><input id="includeClock" type="checkbox" />Kèm giờ chụp (HH:MM) trước ngày</label>
-          <label class="tog" style="grid-column:span 3;"><input id="showRightMark" type="checkbox" checked />Hiện chữ góc phải (Timemark / Máy ảnh)</label>
-          <label class="tog" style="grid-column:span 3;"><input id="autoMargin" type="checkbox" checked />Tự căn chỉnh lề &amp; bẻ dòng (Ngang / Dọc)</label>
-        </div>
+      <div class="drawer-actions">
+        <button id="btnExportJson" type="button">Xuất JSON</button>
+        <button id="btnImportJson" type="button">Nhập JSON</button>
+        <button id="btnResetDefaults" type="button" class="danger-btn">Đặt lại thiết lập gốc</button>
       </div>
-    </div>
-
-    <div class="row">
-      <label>Tiêu đề (nhấn Enter để xuống dòng)</label>
-      <textarea id="titleInput">Chiến dịch tư vấn kỹ thuật</textarea>
-    </div>
-
-    <div class="grid-2">
-      <div>
-        <label>Ngày</label>
-        <input id="datePicker" type="date" />
-      </div>
-      <div>
-        <label>Giờ (tuỳ chọn)</label>
-        <input id="clockPicker" type="time" />
-      </div>
-    </div>
-
-    <div class="row">
-      <label>Hiển thị thời gian</label>
-      <input id="timeInput" type="text" value="" />
-    </div>
-
-    <div class="row">
-      <label>Vị trí</label>
-      <div class="place-row">
-        <input id="placeInput" type="text" value="2a ĐT844, Tràm Chim, Đồng Tháp" />
-        <button id="btnGPS" type="button">Lấy GPS</button>
-      </div>
-    </div>
-
-    <div class="collapse-box" id="secStyle">
-      <button type="button" class="collapse-hdr" data-target="secStyle" aria-expanded="false">
-        <span>Góc phải, kiểu chữ &amp; căn vị trí</span>
-        <span class="collapse-sign">+</span>
-      </button>
-      <div class="collapse-body">
-        <div class="grid-2">
-          <div><label>Góc phải - Dòng 1</label><input id="rightLine1" type="text" value="Timemark" /></div>
-          <div><label>Góc phải - Dòng 2</label><input id="rightLine2" type="text" value="Máy ảnh" /></div>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label for="rightColorMode">Kiểu màu góc phải</label>
-            <select id="rightColorMode">
-              <option value="twotone" selected>2 màu vàng / trắng</option>
-              <option value="white">Một màu trắng</option>
-              <option value="yellow_first">Tô vàng từ đầu tiên</option>
-            </select>
-          </div>
-          <div>
-            <label for="rightSize">Cỡ chữ góc phải</label>
-            <select id="rightSize">
-              <option value="compact" selected>Gọn (khuyên dùng)</option>
-              <option value="normal">Vừa</option>
-              <option value="large">Lớn</option>
-            </select>
-          </div>
-        </div>
-        <div class="range" id="rightSplitRow"><span>Tô vàng</span><input id="rightSplit" type="range" min="1" max="12" value="4" /><span id="vRightSplit">4 ký tự</span></div>
-        <div class="hint-mini" style="margin:-2px 0 8px;">Kéo thanh <b>Tô vàng</b> để chọn số ký tự đầu màu vàng (hoặc gõ dấu <code>|</code> trong Dòng 1 để tự tách). Dòng 2 bạn có thể tự đổi thành <i>Ghi nhận thực địa</i>, tên nhóm...</div>
-
-        <div class="grid-2">
-          <div>
-            <label for="titleWeight">Độ đậm Tiêu đề</label>
-            <select id="titleWeight">
-              <option value="700" selected>Đậm (700)</option>
-              <option value="800">Siêu đậm (800)</option>
-              <option value="600">Bán đậm (600)</option>
-            </select>
-          </div>
-          <div>
-            <label for="detailWeight">Độ đậm Thời gian / Vị trí</label>
-            <select id="detailWeight">
-              <option value="400" selected>Mảnh (400)</option>
-              <option value="500">Mảnh vừa (500)</option>
-              <option value="600">Bán đậm (600)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label for="logoStyle">Kiểu hiển thị Logo</label>
-            <select id="logoStyle">
-              <option value="borderless" selected>Viền trắng ôm theo nét logo</option>
-              <option value="full">Thẻ trắng + Crop Protection</option>
-              <option value="compact">Thẻ trắng gọn</option>
-            </select>
-          </div>
-          <div>
-            <label for="shadowStrength">Độ nét bóng chữ</label>
-            <select id="shadowStrength">
-              <option value="high">Đậm rõ</option>
-              <option value="medium" selected>Vừa (Khuyên dùng)</option>
-              <option value="low">Nhẹ</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="range"><span>Viền logo</span><input id="logoOutline" type="range" min="0" max="12" value="5.5" step="0.5" /><span id="vOutline">5.5</span></div>
-        <div class="range"><span>X (%)</span><input id="rx" type="range" min="0" max="85" value="3" /><span id="vx">3%</span></div>
-        <div class="range"><span>Y (%)</span><input id="ry" type="range" min="0" max="85" value="72" /><span id="vy">72%</span></div>
-        <div class="range" style="margin-bottom:0;"><span>Tỷ lệ (%)</span><input id="rs" type="range" min="50" max="180" value="100" /><span id="vs">100%</span></div>
-      </div>
-    </div>
-
-    <div class="export-bar">
-      <button class="primary" id="btnExport" type="button">Xuất JPG</button>
-      <button class="secondary" id="btnShare" type="button">Chia sẻ (Zalo...)</button>
-    </div>
-
-    <div class="actions">
-      <button id="btnAutoDate" type="button">Tính lại Thứ</button>
-      <button id="btnExportJson" type="button">Xuất JSON</button>
-      <button id="btnImportJson" type="button">Nhập JSON</button>
-      <button id="btnResetDefaults" type="button">Đặt lại gốc</button>
       <input id="jsonInput" type="file" accept="application/json" style="display:none;" />
     </div>
+
+    <div class="drawer-note">Timemark Editor v10.0 · Tự nhớ cài đặt, logo &amp; preset trên máy</div>
   </div>
-</div>
+</aside>
 
 <script>
 (function () {
   "use strict";
 
-  // Khóa lưu trữ (giữ khóa cũ để tự động kế thừa preset & logo từ v8.5 / v8.7)
+  // Giữ nguyên khóa cũ để tự động kế thừa preset, logo & thiết lập từ bản v8.5 – v9.6
   const STORAGE_KEY = "timemark_presets_v8_5";
   const LOGO_STORAGE_KEY = "timemark_saved_logo_v8_5";
   const EXPORT_SEQ_KEY = "timemark_export_seq_v8_7";
@@ -504,6 +754,9 @@
       includeClock: false,
       rightLine1: "Timemark",
       rightLine2: "Máy ảnh",
+      rightColorMode: "twotone",
+      rightSize: "compact",
+      rightSplit: 4,
       x: 3, y: 72, scale: 100
     },
     {
@@ -524,6 +777,9 @@
       includeClock: false,
       rightLine1: "Timemark",
       rightLine2: "Máy ảnh",
+      rightColorMode: "twotone",
+      rightSize: "compact",
+      rightSplit: 4,
       x: 3, y: 72, scale: 100
     },
     {
@@ -544,14 +800,16 @@
       includeClock: false,
       rightLine1: "Timemark",
       rightLine2: "Máy ảnh",
+      rightColorMode: "twotone",
+      rightSize: "compact",
+      rightSplit: 4,
       x: 3, y: 66, scale: 100
     }
   ];
 
-  // Hàm rút gọn lấy element theo id
   const $ = id => document.getElementById(id);
 
-  // Canvas chính & các canvas phụ tái sử dụng (tránh cấp phát bộ nhớ lặp lại mỗi frame)
+  // Canvas chính & các canvas phụ tái sử dụng
   const cv = $("cv");
   const ctx = cv.getContext("2d");
   const maskCv = document.createElement("canvas");
@@ -567,13 +825,11 @@
   const patchCv = document.createElement("canvas");
   const patchCtx = patchCv.getContext("2d");
 
-  // Bộ nhớ đệm cho viền trắng logo (chỉ vẽ lại khi kích thước hoặc độ dày viền đổi)
   const logoCache = {
     src: null, w: 0, h: 0, outlinePx: -1, base: -1,
     canvas: document.createElement("canvas"), pad: 0
   };
 
-  // Trạng thái ứng dụng
   const state = {
     img: null,
     hasUserPhoto: false,
@@ -589,35 +845,56 @@
     manualTime: false,
     manualPlace: false,
     activePreset: "",
-    // Lưu nét cọ dạng vector nhẹ RAM để hỗ trợ Hoàn tác mượt mà
     strokes: [],
     currentStroke: null,
-    // Cờ "bẩn": chỉ xử lý lại nền xóa chữ khi ảnh hoặc nét cọ thực sự thay đổi
     cleanDirty: true,
     blurDirty: true,
     rafId: 0
   };
 
-  // Hàm tiện ích
   const setStatus = (msg, color) => {
+    const text = msg || "";
+    const col = color || "#cbd5e1";
     const el = $("statusText");
-    if (!el) return;
-    el.textContent = msg || "";
-    el.style.color = color || "#cbd5e1";
+    if (el) { el.textContent = text; el.style.color = col; }
+    const topLabel = $("topStatusLabel");
+    const topDot = $("topStatusDot");
+    if (topLabel) {
+      topLabel.textContent = text.length > 26 ? text.slice(0, 25) + "…" : (text || "Sẵn sàng");
+      topLabel.style.color = color || "#94a3b8";
+    }
+    if (topDot) topDot.style.background = color || "#94a3b8";
   };
+
   const isPortrait = () => state.img && state.img.naturalHeight >= state.img.naturalWidth;
 
-  function safeGet(k) {
-    try { return localStorage.getItem(k); } catch (e) { return null; }
-  }
-  function safeSet(k, v) {
-    try { localStorage.setItem(k, v); return true; } catch (e) { return false; }
-  }
-  function safeDel(k) {
-    try { localStorage.removeItem(k); } catch (e) {}
-  }
+  function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function safeSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function safeDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
-  // Tự động lưu thiết lập gần nhất vào bộ nhớ máy để thoát ra mở lại không bị về mặc định
+  // ---- Ngăn kéo cài đặt phụ (3 gạch) ----
+  function openDrawer() {
+    $("settingsDrawer").classList.add("open");
+    $("drawerBackdrop").classList.add("open");
+    $("settingsDrawer").setAttribute("aria-hidden", "false");
+    $("btnOpenDrawer").setAttribute("aria-expanded", "true");
+    document.body.classList.add("drawer-open");
+  }
+  function closeDrawer() {
+    $("settingsDrawer").classList.remove("open");
+    $("drawerBackdrop").classList.remove("open");
+    $("settingsDrawer").setAttribute("aria-hidden", "true");
+    $("btnOpenDrawer").setAttribute("aria-expanded", "false");
+    document.body.classList.remove("drawer-open");
+  }
+  $("btnOpenDrawer").onclick = openDrawer;
+  $("btnCloseDrawer").onclick = closeDrawer;
+  $("drawerBackdrop").onclick = closeDrawer;
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && $("settingsDrawer").classList.contains("open")) closeDrawer();
+  });
+
+  // ---- Tự động lưu trạng thái ----
   let isRestoring = false;
   let saveStateTimer = 0;
 
@@ -704,7 +981,6 @@
       state.pos.x = (+$("rx").value) / 100;
       state.pos.y = (+$("ry").value) / 100;
       state.scale = (+$("rs").value) / 100;
-      // Ngày giờ luôn cập nhật theo hôm nay khi mở lại app (nhưng vẫn giữ tùy chọn kèm HH:MM)
       $("timeInput").value = fmtDate($("datePicker").value, $("clockPicker").value);
       syncRangeLabels();
       renderPresetBar();
@@ -732,11 +1008,11 @@
   function updateOrientationBadge() {
     const badge = $("orientBadge");
     if (!state.img || !state.hasUserPhoto) {
-      badge.textContent = "Ảnh mẫu (chưa tải)";
+      badge.textContent = "Ảnh mẫu";
       return;
     }
-    badge.textContent = (isPortrait() ? "Ảnh dọc " : "Ảnh ngang ") +
-      "(" + state.img.naturalWidth + "×" + state.img.naturalHeight + ")";
+    badge.textContent = (isPortrait() ? "Dọc " : "Ngang ") +
+      state.img.naturalWidth + "×" + state.img.naturalHeight;
   }
 
   function updateMaskButtons() {
@@ -776,19 +1052,13 @@
       return safeSet(LOGO_STORAGE_KEY, tmp.toDataURL("image/png"));
     };
     const ok = trySave(1000) || trySave(700);
-    if (ok) {
-      updateLogoUI(true);
-    } else {
-      updateLogoUI(false, "Logo quá nặng, chỉ dùng tạm phiên này");
-    }
+    if (ok) updateLogoUI(true);
+    else updateLogoUI(false, "Logo quá nặng, chỉ dùng tạm phiên này");
   }
 
   function loadSavedLogo() {
     const saved = safeGet(LOGO_STORAGE_KEY);
-    if (!saved) {
-      updateLogoUI(false);
-      return;
-    }
+    if (!saved) { updateLogoUI(false); return; }
     const im = new Image();
     im.onload = () => {
       state.logo = im;
@@ -825,21 +1095,17 @@
       String(dt.getMonth() + 1).padStart(2, "0") + "-" +
       String(dt.getDate()).padStart(2, "0");
   }
-
   function toLocalTime(dt) {
     return String(dt.getHours()).padStart(2, "0") + ":" +
       String(dt.getMinutes()).padStart(2, "0");
   }
-
   function fmtDate(iso, clockStr) {
     if (!iso) return "";
     const p = iso.split("-").map(Number);
     const dt = new Date(p[0], p[1] - 1, p[2]);
     if (isNaN(dt.getTime())) return "";
     const datePart = WEEKDAYS[dt.getDay()] + ", Th" + p[1] + " " + p[2] + ", " + p[0];
-    if ($("includeClock").checked && clockStr) {
-      return clockStr + " · " + datePart;
-    }
+    if ($("includeClock").checked && clockStr) return clockStr + " · " + datePart;
     return datePart;
   }
 
@@ -849,11 +1115,10 @@
     const hm = toLocalTime(dt);
     $("datePicker").value = iso;
     $("clockPicker").value = hm;
-    if (!state.manualTime) {
-      $("timeInput").value = fmtDate(iso, hm);
-    }
+    if (!state.manualTime) $("timeInput").value = fmtDate(iso, hm);
   }
 
+  // ---- GPS 2 lớp mở CORS (Photon + BigDataCloud) & lọc tiền tố VN/Pháp/Anh ----
   function cleanVNParts(parts) {
     const cleanPrefix = s => String(s || "").trim()
       .replace(/^(tỉnh|thành phố|tp\.?|thị xã|huyện|quận|xã|phường|thị trấn|province\s+(?:de|du|d'|of)|ville\s+de|district\s+(?:de|of)|commune\s+(?:de|of))\s+/i, "")
@@ -881,9 +1146,7 @@
 
   function formatBigDataCloudAddress(data) {
     if (!data) return "";
-    const commune = data.locality || data.city || "";
-    const province = data.principalSubdivision || "";
-    return cleanVNParts([commune, province]);
+    return cleanVNParts([data.locality || data.city || "", data.principalSubdivision || ""]);
   }
 
   async function fetchJsonWithTimeout(url, timeoutMs) {
@@ -899,21 +1162,22 @@
   }
 
   async function reverseGeocodeVN(lat, lon) {
-    // 1. Ưu tiên Photon (có Access-Control-Allow-Origin: *, trả được tên đường VN)
     try {
-      const photonUrl = "https://photon.komoot.io/reverse?lat=" +
-        encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon);
-      const data = await fetchJsonWithTimeout(photonUrl, 6000);
+      const data = await fetchJsonWithTimeout(
+        "https://photon.komoot.io/reverse?lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon),
+        6000
+      );
       const props = data && data.features && data.features[0] && data.features[0].properties;
       const text = formatPhotonAddress(props);
       if (text) return text;
     } catch (e) {}
 
-    // 2. Dự phòng BigDataCloud (CORS mở hoàn toàn, rất nhanh trên 4G, trả xã/phường + tỉnh)
     try {
-      const bdcUrl = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" +
-        encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) + "&localityLanguage=vi";
-      const data = await fetchJsonWithTimeout(bdcUrl, 6000);
+      const data = await fetchJsonWithTimeout(
+        "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" +
+          encodeURIComponent(lat) + "&longitude=" + encodeURIComponent(lon) + "&localityLanguage=vi",
+        6000
+      );
       const text = formatBigDataCloudAddress(data);
       if (text) return text;
     } catch (e) {}
@@ -923,7 +1187,7 @@
 
   function fetchGPSAddress(force) {
     if (!window.isSecureContext) {
-      setStatus("Cần mở qua link HTTPS để dùng GPS (file máy bị trình duyệt chặn)", "#fb923c");
+      setStatus("Cần mở qua link HTTPS để dùng GPS (file máy bị chặn)", "#fb923c");
       return;
     }
     if (!navigator.geolocation) {
@@ -937,7 +1201,6 @@
       const lat = pos.coords.latitude;
       const lon = pos.coords.longitude;
       const coordFallback = lat.toFixed(5) + ", " + lon.toFixed(5);
-
       const text = await reverseGeocodeVN(lat, lon);
       if (text && (force || !state.manualPlace)) {
         $("placeInput").value = text;
@@ -949,22 +1212,23 @@
         $("placeInput").value = coordFallback;
         state.manualPlace = false;
         requestRender();
+        scheduleSaveState();
         setStatus("Sóng yếu/offline — tạm ghi tọa độ GPS", "#fb923c");
       } else {
-        setStatus("Không đổi được tên đường (giữ ô cũ — thử bấm Lấy GPS)", "#fb923c");
+        setStatus("Không đổi được tên đường (thử bấm Lấy GPS)", "#fb923c");
       }
     }, err => {
       if (err && err.code === 1) {
         const msg = String(err.message || "").toLowerCase();
         if (msg.includes("secure origin") || msg.includes("only secure")) {
-          setStatus("Cần mở qua link HTTPS để dùng GPS (file máy bị chặn)", "#fb923c");
+          setStatus("Cần mở qua link HTTPS để dùng GPS", "#fb923c");
         } else {
-          setStatus("Bạn đã từ chối quyền Vị trí (mở Cài đặt trình duyệt để cấp lại)", "#fb923c");
+          setStatus("Bạn đã từ chối quyền Vị trí", "#fb923c");
         }
       } else if (err && err.code === 2) {
-        setStatus("Chưa bắt được tín hiệu GPS (kiểm tra bật Vị trí/GPS)", "#fb923c");
+        setStatus("Chưa bắt được tín hiệu GPS", "#fb923c");
       } else if (err && err.code === 3) {
-        setStatus("Quá thời gian chờ GPS (thử bấm Lấy GPS lại ở nơi thoáng)", "#fb923c");
+        setStatus("Quá thời gian chờ GPS (thử lại)", "#fb923c");
       } else {
         setStatus("Không lấy được GPS (giữ ô cũ)", "#fb923c");
       }
@@ -981,12 +1245,8 @@
       let cur = "";
       for (const w of t.split(/\s+/)) {
         const test = cur ? (cur + " " + w) : w;
-        if (ctx.measureText(test).width <= maxW || !cur) {
-          cur = test;
-        } else {
-          out.push(cur);
-          cur = w;
-        }
+        if (ctx.measureText(test).width <= maxW || !cur) cur = test;
+        else { out.push(cur); cur = w; }
       }
       if (cur) out.push(cur);
     }
@@ -994,13 +1254,9 @@
     return out;
   }
 
-  // Vẽ toàn bộ danh sách nét cọ vector lên maskCv (mượt, liền nét, hỗ trợ Undo nhẹ RAM)
   function redrawMaskFromStrokes() {
     const w = cv.width, h = cv.height;
-    if (maskCv.width !== w || maskCv.height !== h) {
-      maskCv.width = w;
-      maskCv.height = h;
-    }
+    if (maskCv.width !== w || maskCv.height !== h) { maskCv.width = w; maskCv.height = h; }
     maskCtx.clearRect(0, 0, w, h);
     maskCtx.strokeStyle = "#fff";
     maskCtx.fillStyle = "#fff";
@@ -1017,18 +1273,12 @@
         maskCtx.lineWidth = s.r * 2;
         maskCtx.beginPath();
         maskCtx.moveTo(s.points[0].x, s.points[0].y);
-        for (let i = 1; i < s.points.length; i++) {
-          maskCtx.lineTo(s.points[i].x, s.points[i].y);
-        }
+        for (let i = 1; i < s.points.length; i++) maskCtx.lineTo(s.points[i].x, s.points[i].y);
         maskCtx.stroke();
       }
     }
 
-    // Tạo lớp phủ đỏ mờ để người dùng nhìn rõ vùng đã tô cọ
-    if (maskTintCv.width !== w || maskTintCv.height !== h) {
-      maskTintCv.width = w;
-      maskTintCv.height = h;
-    }
+    if (maskTintCv.width !== w || maskTintCv.height !== h) { maskTintCv.width = w; maskTintCv.height = h; }
     maskTintCtx.clearRect(0, 0, w, h);
     if (state.strokes.length) {
       maskTintCtx.globalCompositeOperation = "source-over";
@@ -1040,20 +1290,14 @@
     }
   }
 
-  // Làm mờ siêu nhanh tương thích mọi trình duyệt (kể cả iOS Safari cũ)
   function fastBlurFromImage(img, targetW, targetH) {
-    if (blurCv.width !== targetW || blurCv.height !== targetH) {
-      blurCv.width = targetW;
-      blurCv.height = targetH;
-    }
+    if (blurCv.width !== targetW || blurCv.height !== targetH) { blurCv.width = targetW; blurCv.height = targetH; }
     const factor = 14;
-    const sw = Math.max(8, Math.round(targetW / factor));
-    const sh = Math.max(8, Math.round(targetH / factor));
-    blurTmpCv.width = sw;
-    blurTmpCv.height = sh;
+    blurTmpCv.width = Math.max(8, Math.round(targetW / factor));
+    blurTmpCv.height = Math.max(8, Math.round(targetH / factor));
     blurTmpCtx.imageSmoothingEnabled = true;
     blurTmpCtx.imageSmoothingQuality = "high";
-    blurTmpCtx.drawImage(img, 0, 0, sw, sh);
+    blurTmpCtx.drawImage(img, 0, 0, blurTmpCv.width, blurTmpCv.height);
 
     blurCtx.clearRect(0, 0, targetW, targetH);
     blurCtx.imageSmoothingEnabled = true;
@@ -1064,36 +1308,21 @@
   function rebuildCleanBase() {
     if (!state.img) return;
     const w = cv.width, h = cv.height;
-    if (cleanCv.width !== w || cleanCv.height !== h) {
-      cleanCv.width = w;
-      cleanCv.height = h;
-    }
+    if (cleanCv.width !== w || cleanCv.height !== h) { cleanCv.width = w; cleanCv.height = h; }
     cleanCtx.clearRect(0, 0, w, h);
     cleanCtx.drawImage(state.img, 0, 0, w, h);
 
-    if (!state.strokes.length) {
-      state.cleanDirty = false;
-      return;
-    }
+    if (!state.strokes.length) { state.cleanDirty = false; return; }
 
     redrawMaskFromStrokes();
-    if (state.blurDirty) {
-      fastBlurFromImage(state.img, w, h);
-      state.blurDirty = false;
-    }
+    if (state.blurDirty) { fastBlurFromImage(state.img, w, h); state.blurDirty = false; }
 
-    if (patchCv.width !== w || patchCv.height !== h) {
-      patchCv.width = w;
-      patchCv.height = h;
-    }
+    if (patchCv.width !== w || patchCv.height !== h) { patchCv.width = w; patchCv.height = h; }
     patchCtx.globalCompositeOperation = "source-over";
     patchCtx.clearRect(0, 0, w, h);
     patchCtx.drawImage(blurCv, 0, 0);
     patchCtx.globalCompositeOperation = "destination-in";
-    // Làm mềm mép mặt nạ nhẹ nếu trình duyệt hỗ trợ filter
-    if ("filter" in patchCtx) {
-      patchCtx.filter = "blur(" + Math.max(4, Math.round(w * 0.005)) + "px)";
-    }
+    if ("filter" in patchCtx) patchCtx.filter = "blur(" + Math.max(4, Math.round(w * 0.005)) + "px)";
     patchCtx.drawImage(maskCv, 0, 0);
     if ("filter" in patchCtx) patchCtx.filter = "none";
     patchCtx.globalCompositeOperation = "source-over";
@@ -1120,17 +1349,13 @@
 
     if (r > 0.2) {
       const needRebuild =
-        logoCache.src !== im ||
-        logoCache.w !== w ||
-        logoCache.h !== h ||
-        logoCache.outlinePx !== r ||
-        logoCache.base !== roundBase;
+        logoCache.src !== im || logoCache.w !== w || logoCache.h !== h ||
+        logoCache.outlinePx !== r || logoCache.base !== roundBase;
 
       if (needRebuild) {
         const pad = Math.ceil(r + 4 * roundBase + 4);
         const sCv = document.createElement("canvas");
-        sCv.width = w;
-        sCv.height = h;
+        sCv.width = w; sCv.height = h;
         const sctx = sCv.getContext("2d");
         sctx.imageSmoothingEnabled = true;
         sctx.imageSmoothingQuality = "high";
@@ -1146,7 +1371,6 @@
         octx.imageSmoothingEnabled = true;
         octx.imageSmoothingQuality = "high";
 
-        // Dãn nét tròn đa vòng thích ứng (bước cung <= 0.85px) để viền mịn như vector, hết răng cưa
         const ringStep = Math.max(1.2, r * 0.35);
         for (let rr = r; rr > 0.25; rr -= ringStep) {
           const steps = Math.max(48, Math.min(240, Math.ceil((Math.PI * 2 * rr) / 0.85)));
@@ -1157,12 +1381,8 @@
         }
         octx.drawImage(sCv, pad, pad);
 
-        logoCache.src = im;
-        logoCache.w = w;
-        logoCache.h = h;
-        logoCache.outlinePx = r;
-        logoCache.base = roundBase;
-        logoCache.pad = pad;
+        logoCache.src = im; logoCache.w = w; logoCache.h = h;
+        logoCache.outlinePx = r; logoCache.base = roundBase; logoCache.pad = pad;
       }
 
       ctx.save();
@@ -1198,21 +1418,19 @@
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(cleanCv, 0, 0);
 
-    // Hiển thị gợi ý trên nền ảnh mẫu mặc định
     if (!state.hasUserPhoto && !forExport) {
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "rgba(248,250,252,0.55)";
+      ctx.fillStyle = "rgba(248,250,252,0.58)";
       ctx.font = "600 " + Math.round(w * 0.036) + "px " + FONT_STACK;
-      ctx.fillText("Chọn Máy ảnh hoặc Bộ sưu tập để tải ảnh", w / 2, h * 0.38);
-      ctx.fillStyle = "rgba(148,163,184,0.8)";
+      ctx.fillText("Chọn Máy ảnh hoặc Bộ sưu tập để bắt đầu", w / 2, h * 0.38);
+      ctx.fillStyle = "rgba(148,163,184,0.82)";
       ctx.font = "400 " + Math.round(w * 0.025) + "px " + FONT_STACK;
-      ctx.fillText("Bạn có thể kéo thả khối chữ hoặc dùng Cọ xóa chữ cũ", w / 2, h * 0.43);
+      ctx.fillText("Kéo thả khối chữ trực tiếp trên ảnh · Bấm ☰ để tinh chỉnh phụ", w / 2, h * 0.43);
       ctx.restore();
     }
 
-    // Lớp phủ đỏ mờ khi đang ở chế độ Cọ xóa
     if (!forExport && state.tool === "erase" && state.strokes.length) {
       ctx.save();
       ctx.globalAlpha = 0.4;
@@ -1277,7 +1495,6 @@
       syncRangeLabels();
     }
 
-    // Dải chuyển sắc tối nhẹ phía dưới giúp chữ luôn nổi rõ trên ảnh sáng
     const scrimTop = Math.max(0, Math.min(h * 0.65, y - 48 * base));
     const grad = ctx.createLinearGradient(0, scrimTop, 0, h);
     grad.addColorStop(0, "rgba(15,23,42,0)");
@@ -1290,7 +1507,6 @@
     let maxW = $("showLogo").checked ? logoW : 0;
     const outlinePx = (+$("logoOutline").value || 0) * base * 0.60;
 
-    // 1. Vẽ Logo
     if ($("showLogo").checked) {
       if (isBorderless) {
         if (state.logo) {
@@ -1332,6 +1548,8 @@
           const r = Math.min((logoW - pad * 2) / state.logo.naturalWidth, (innerH - pad * 1.4) / state.logo.naturalHeight);
           const dw = state.logo.naturalWidth * r;
           const dh = state.logo.naturalHeight * r;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
           ctx.drawImage(state.logo, x + (logoW - dw) / 2, y + (innerH - dh) / 2, dw, dh);
           ctx.restore();
         } else {
@@ -1363,7 +1581,6 @@
       y += logoH + gapLogoTitle;
     }
 
-    // Thiết lập bóng chữ
     const sh = $("shadowStrength").value;
     const shA = sh === "high" ? 0.62 : (sh === "medium" ? 0.36 : 0.20);
     ctx.textAlign = "left";
@@ -1372,7 +1589,6 @@
     ctx.shadowBlur = sh === "high" ? 4.8 * base : 2.4 * base;
     ctx.shadowOffsetY = 1.2 * base;
 
-    // 2. Vẽ Tiêu đề
     if (titleLines.length) {
       ctx.fillStyle = "#f8fafc";
       ctx.font = titleW + " " + titleSize + "px " + FONT_STACK;
@@ -1383,7 +1599,6 @@
       y += titleLines.length * lineHTitle + gapTitleDetail;
     }
 
-    // 3. Vẽ Thời gian & Vị trí + Vạch vàng
     if (detailLines.length) {
       const hasBar = $("showBar").checked;
       const barOffset = hasBar ? barW + barGap : 0;
@@ -1391,12 +1606,7 @@
         ctx.save();
         ctx.shadowColor = "rgba(0,0,0,0.25)";
         ctx.fillStyle = "#facc15";
-        ctx.fillRect(
-          x,
-          y + detailSize * 0.14,
-          barW,
-          Math.max(4, detailLines.length * lineHDetail - detailSize * 0.30)
-        );
+        ctx.fillRect(x, y + detailSize * 0.14, barW, Math.max(4, detailLines.length * lineHDetail - detailSize * 0.30));
         ctx.restore();
       }
       ctx.fillStyle = "#f8fafc";
@@ -1408,7 +1618,6 @@
       y += detailLines.length * lineHDetail;
     }
 
-    // 4. Vẽ chữ góc phải dưới (tự động 2 màu vàng #f5bd32 / trắng hoặc 1 màu trắng)
     if ($("showRightMark").checked) {
       const r1Raw = ($("rightLine1").value || "").trim();
       const r2 = ($("rightLine2").value || "").trim();
@@ -1485,10 +1694,8 @@
       h: Math.max(40 * base, y - startY)
     };
 
-    // Viền đứt vàng hỗ trợ kéo thả (không xuất ra ảnh JPG)
     if (!forExport && $("showGuide").checked && state.tool === "drag") {
-      const gpX = 8 * base;
-      const gpY = 4 * base;
+      const gpX = 8 * base, gpY = 4 * base;
       const gx = Math.max(1, state.bounds.x - gpX);
       const gy = Math.max(1, state.bounds.y - gpY);
       const gw = Math.min(w - gx - 1, state.bounds.w + gpX * 2);
@@ -1532,9 +1739,7 @@
     state.pos.x = (+$("rx").value) / 100;
     state.pos.y = (+$("ry").value) / 100;
     state.scale = (+$("rs").value) / 100;
-    if (!state.manualTime) {
-      $("timeInput").value = fmtDate($("datePicker").value, $("clockPicker").value);
-    }
+    if (!state.manualTime) $("timeInput").value = fmtDate($("datePicker").value, $("clockPicker").value);
     syncRangeLabels();
     renderPresetBar();
     requestRender();
@@ -1573,11 +1778,8 @@
         $("photoName").textContent = file.name || (isCamera ? "Ảnh vừa chụp" : "Đã chọn ảnh gốc");
         updateOrientationBadge();
         applyPhotoDate(file, Boolean(isCamera));
-        if (isCamera) {
-          fetchGPSAddress(false);
-        } else {
-          setStatus("Đã tải ảnh & lấy ngày tạo file", "#4ade80");
-        }
+        if (isCamera) fetchGPSAddress(false);
+        else setStatus("Đã tải ảnh & lấy ngày tạo file", "#4ade80");
       } else {
         state.logo = im;
         logoCache.src = null;
@@ -1597,10 +1799,7 @@
   function exportAsBlob(cb) {
     if (!state.img) return;
     render(true);
-    const finish = blob => {
-      render(false);
-      cb(blob);
-    };
+    const finish = blob => { render(false); cb(blob); };
     if (cv.toBlob) {
       cv.toBlob(finish, "image/jpeg", 0.94);
     } else {
@@ -1650,12 +1849,14 @@
     state.tool = "drag";
     $("toolDrag").classList.add("active");
     $("toolErase").classList.remove("active");
+    $("brushBar").classList.remove("visible");
     requestRender();
   };
   $("toolErase").onclick = () => {
     state.tool = "erase";
     $("toolErase").classList.add("active");
     $("toolDrag").classList.remove("active");
+    $("brushBar").classList.add("visible");
     requestRender();
   };
   $("toolUndoMask").onclick = () => {
@@ -1713,6 +1914,7 @@
     state.activePreset = name;
     safeSet(STORAGE_KEY, JSON.stringify(presets));
     renderPresetBar();
+    saveCurrentState();
     setStatus('Đã lưu preset "' + name + '"', "#4ade80");
   };
 
@@ -1738,7 +1940,7 @@
     const blob = new Blob([JSON.stringify(presets, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.download = "timemark_presets_v9_0.json";
+    a.download = "timemark_presets_v10_0.json";
     a.href = url;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
@@ -1775,9 +1977,7 @@
   $("rightColorMode").addEventListener("change", () => { syncRangeLabels(); requestRender(); scheduleSaveState(); });
 
   const syncTimeFromPickers = () => {
-    if (!state.manualTime) {
-      $("timeInput").value = fmtDate($("datePicker").value, $("clockPicker").value);
-    }
+    if (!state.manualTime) $("timeInput").value = fmtDate($("datePicker").value, $("clockPicker").value);
     requestRender();
   };
   $("datePicker").oninput = syncTimeFromPickers;
@@ -1805,6 +2005,7 @@
     $("showGuide").checked = true;
     $("brushSize").value = 32;
     applyPreset(presets[0]);
+    closeDrawer();
     setStatus("Đã đặt lại về mặc định", "#4ade80");
   };
 
@@ -1834,10 +2035,7 @@
     if (!state.img) return;
     setStatus("Đang xuất ảnh JPG...");
     exportAsBlob(blob => {
-      if (!blob) {
-        setStatus("Xuất ảnh thất bại", "#fb923c");
-        return;
-      }
+      if (!blob) { setStatus("Xuất ảnh thất bại", "#fb923c"); return; }
       const fileName = buildExportFileName();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1853,10 +2051,7 @@
     if (!state.img) return;
     setStatus("Đang chuẩn bị ảnh để chia sẻ...");
     exportAsBlob(async blob => {
-      if (!blob) {
-        setStatus("Không tạo được ảnh chia sẻ", "#fb923c");
-        return;
-      }
+      if (!blob) { setStatus("Không tạo được ảnh chia sẻ", "#fb923c"); return; }
       const fileName = buildExportFileName();
       try {
         const file = new File([blob], fileName, { type: "image/jpeg" });
@@ -1870,19 +2065,15 @@
           return;
         }
       } catch (err) {
-        if (err && err.name === "AbortError") {
-          setStatus("Đã hủy chia sẻ");
-          return;
-        }
+        if (err && err.name === "AbortError") { setStatus("Đã hủy chia sẻ"); return; }
       }
-      // Dự phòng trên máy tính / trình duyệt chưa hỗ trợ chia sẻ file trực tiếp
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.download = fileName;
       a.href = url;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 2500);
-      setStatus("Trình duyệt không hỗ trợ Share, đã tải về " + fileName, "#fb923c");
+      setStatus("Trình duyệt không hỗ trợ Share, đã tải " + fileName, "#fb923c");
     });
   };
 
@@ -1923,7 +2114,6 @@
   cv.addEventListener("pointermove", e => {
     if (!state.drag || !state.img) return;
     const p = pt(e);
-
     if (state.drag === "erase" && state.currentStroke) {
       const pts = state.currentStroke.points;
       const last = pts[pts.length - 1];
@@ -1954,18 +2144,6 @@
     if (document.visibilityState === "hidden") saveCurrentState();
   });
 
-  // Mở / đóng hộp tùy chọn
-  document.querySelectorAll(".collapse-hdr").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const box = document.getElementById(btn.dataset.target);
-      if (!box) return;
-      const opened = box.classList.toggle("open");
-      btn.setAttribute("aria-expanded", opened ? "true" : "false");
-      const sign = btn.querySelector(".collapse-sign");
-      if (sign) sign.textContent = opened ? "−" : "+";
-    });
-  });
-
   // Khởi tạo ngày giờ mặc định là hôm nay
   const now = new Date();
   $("datePicker").value = toLocalISO(now);
@@ -1977,7 +2155,6 @@
   updateMaskButtons();
   loadSavedLogo();
 
-  // Tạo nền mẫu ban đầu để xem thử bố cục ngay lập tức
   const placeholder = document.createElement("canvas");
   placeholder.width = 900;
   placeholder.height = 1200;
@@ -1997,9 +2174,7 @@
     cv.width = 900;
     cv.height = 1200;
     updateOrientationBadge();
-    if (!restoreLastState()) {
-      applyPreset(presets[0]);
-    }
+    if (!restoreLastState()) applyPreset(presets[0]);
   };
   im.src = placeholder.toDataURL("image/jpeg", 0.88);
 })();
@@ -2012,7 +2187,7 @@
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=9_6").then(reg => {
+    navigator.serviceWorker.register("./sw.js?v=10_0").then(reg => {
       reg.update().catch(() => {});
     }).catch(() => {});
   }
