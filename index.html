@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f172a" />
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Timemark Editor v10.1</title>
+<title>Timemark Editor v10.2</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -443,6 +443,30 @@
     font-size: 11px;
     color: var(--accent);
   }
+  .profile-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .profile-btn {
+    padding: 8px 8px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.25;
+  }
+  .profile-btn.active {
+    background: var(--accent);
+    color: #111827;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
   .drawer-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -471,7 +495,7 @@
     <button id="btnOpenDrawer" type="button" class="icon-btn" aria-label="Mở cài đặt nâng cao" aria-controls="settingsDrawer" aria-expanded="false">
       <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
     </button>
-    <div class="brand-title">Timemark<span class="brand-ver">v10.1</span></div>
+    <div class="brand-title">Timemark<span class="brand-ver">v10.2</span></div>
   </div>
   <div class="gps-chip" id="topStatusChip" title="Trạng thái">
     <span class="gps-dot" id="topStatusDot"></span>
@@ -633,14 +657,19 @@
 
       <div class="range">
         <span>Viền logo</span>
-        <input id="logoOutline" type="range" min="0" max="12" value="5.5" step="0.5" />
-        <span id="vOutline">5.5</span>
+        <input id="logoOutline" type="range" min="0" max="12" value="7" step="0.5" />
+        <span id="vOutline">7</span>
       </div>
     </div>
 
     <!-- Nhóm 3: Góc phải, kiểu chữ & vị trí -->
     <div class="drawer-group">
       <div class="drawer-group-title">Góc phải, kiểu chữ &amp; vị trí</div>
+      <label>Form con góc phải (tự kéo toàn bộ thông số đi kèm)</label>
+      <div class="profile-switch">
+        <button id="btnRightWhite" type="button" class="profile-btn active">Chữ trắng<br><span style="font-size:10px;opacity:.8;">(Mặc định)</span></button>
+        <button id="btnRightTwoTone" type="button" class="profile-btn">2 màu<br><span style="font-size:10px;opacity:.8;">(Vàng / Trắng)</span></button>
+      </div>
       <div class="grid-2 keep-2">
         <div><label>Góc phải - Dòng 1</label><input id="rightLine1" type="text" value="Timemark" /></div>
         <div><label>Góc phải - Dòng 2</label><input id="rightLine2" type="text" value="Máy ảnh" /></div>
@@ -649,16 +678,16 @@
         <div>
           <label for="rightColorMode">Kiểu màu</label>
           <select id="rightColorMode">
-            <option value="white" selected>Một màu trắng (mặc định)</option>
-            <option value="twotone">2 màu vàng / trắng</option>
-            <option value="yellow_first">Tô vàng từ đầu</option>
+            <option value="white" selected>Trắng mặc định</option>
+            <option value="twotone">2 màu vàng–trắng</option>
+            <option value="yellow_first">Vàng từ đầu</option>
           </select>
         </div>
         <div>
           <label for="rightSize">Cỡ chữ góc phải</label>
           <select id="rightSize">
             <option value="compact">Gọn</option>
-            <option value="normal" selected>Vừa (như bản gốc)</option>
+            <option value="normal" selected>Chuẩn form</option>
             <option value="large">Lớn</option>
           </select>
         </div>
@@ -719,7 +748,7 @@
       <input id="jsonInput" type="file" accept="application/json" style="display:none;" />
     </div>
 
-    <div class="drawer-note">Timemark Editor v10.1 · Tự nhớ cài đặt, logo &amp; preset trên máy</div>
+    <div class="drawer-note">Timemark Editor v10.2 · Tự nhớ cài đặt, logo &amp; preset trên máy</div>
   </div>
 </aside>
 
@@ -743,7 +772,7 @@
       titleWeight: "700",
       detailWeight: "400",
       logoStyle: "borderless",
-      logoOutline: 5.5,
+      logoOutline: 7,
       shadowStrength: "medium",
       showLogo: true,
       showTitle: true,
@@ -766,7 +795,7 @@
       titleWeight: "700",
       detailWeight: "400",
       logoStyle: "borderless",
-      logoOutline: 5.5,
+      logoOutline: 7,
       shadowStrength: "medium",
       showLogo: true,
       showTitle: true,
@@ -789,7 +818,7 @@
       titleWeight: "700",
       detailWeight: "400",
       logoStyle: "borderless",
-      logoOutline: 5.5,
+      logoOutline: 7,
       shadowStrength: "medium",
       showLogo: true,
       showTitle: true,
@@ -830,6 +859,44 @@
     canvas: document.createElement("canvas"), pad: 0
   };
 
+  // 2 form con góc phải tách biệt (kéo toàn bộ thông số đi kèm khi chuyển form)
+  const RIGHT_PROFILES = {
+    white_classic: {
+      colorMode: "white",
+      sizeMode: "normal",
+      split: 4,
+      rSize1: 25,
+      rSize2: 19.5,
+      rGap: 6.5,
+      rWeight1: "500",
+      rWeight2: "400",
+      r2Color: "rgba(248,250,252,0.94)",
+      rxPctPortrait: 0.023,
+      rxPctLandscape: 0.013,
+      bOffsetPctLandscape: 0.005,
+      bOffsetPctPortrait: 0,
+      shadowAlpha: 0.28,
+      accentColor: "#f5bd32"
+    },
+    twotone_compact: {
+      colorMode: "twotone",
+      sizeMode: "normal",
+      split: 4,
+      rSize1: 19.2,
+      rSize2: 14.5,
+      rGap: 3.2,
+      rWeight1: "600",
+      rWeight2: "400",
+      r2Color: "rgba(248,250,252,0.88)",
+      rxPctPortrait: 0.018,
+      rxPctLandscape: 0.010,
+      bOffsetPctLandscape: 0.002,
+      bOffsetPctPortrait: 0,
+      shadowAlpha: 0.34,
+      accentColor: "#f5bd32"
+    }
+  };
+
   const state = {
     img: null,
     hasUserPhoto: false,
@@ -845,6 +912,7 @@
     manualTime: false,
     manualPlace: false,
     activePreset: "",
+    rightProfile: "white_classic",
     strokes: [],
     currentStroke: null,
     cleanDirty: true,
@@ -919,6 +987,7 @@
       autoMargin: $("autoMargin").checked,
       rightLine1: $("rightLine1").value,
       rightLine2: $("rightLine2").value,
+      rightProfile: state.rightProfile || "white_classic",
       rightColorMode: $("rightColorMode").value,
       rightSize: $("rightSize").value,
       rightSplit: +$("rightSplit").value,
@@ -928,6 +997,26 @@
       scale: +$("rs").value,
       manualPos: Boolean(state.manualPos)
     };
+  }
+
+  function syncRightProfileUI() {
+    const prof = state.rightProfile || "white_classic";
+    const bw = $("btnRightWhite"), bt = $("btnRightTwoTone");
+    if (bw) bw.classList.toggle("active", prof === "white_classic");
+    if (bt) bt.classList.toggle("active", prof === "twotone_compact");
+  }
+
+  function applyRightProfile(profileKey, shouldSave) {
+    const key = RIGHT_PROFILES[profileKey] ? profileKey : "white_classic";
+    const prof = RIGHT_PROFILES[key];
+    state.rightProfile = key;
+    $("rightColorMode").value = prof.colorMode;
+    $("rightSize").value = prof.sizeMode;
+    $("rightSplit").value = prof.split;
+    syncRightProfileUI();
+    syncRangeLabels();
+    requestRender();
+    if (shouldSave !== false) saveCurrentState();
   }
 
   function saveCurrentState() {
@@ -970,6 +1059,9 @@
       if (s.autoMargin != null) $("autoMargin").checked = Boolean(s.autoMargin);
       if (s.rightLine1 != null) $("rightLine1").value = s.rightLine1;
       if (s.rightLine2 != null) $("rightLine2").value = s.rightLine2;
+      state.rightProfile = RIGHT_PROFILES[s.rightProfile]
+        ? s.rightProfile
+        : (s.rightColorMode === "twotone" ? "twotone_compact" : "white_classic");
       if (s.rightColorMode) $("rightColorMode").value = s.rightColorMode;
       if (s.rightSize) $("rightSize").value = s.rightSize;
       if (s.rightSplit != null) $("rightSplit").value = s.rightSplit;
@@ -982,6 +1074,7 @@
       state.pos.y = (+$("ry").value) / 100;
       state.scale = (+$("rs").value) / 100;
       $("timeInput").value = fmtDate($("datePicker").value, $("clockPicker").value);
+      syncRightProfileUI();
       syncRangeLabels();
       renderPresetBar();
       requestRender();
@@ -1475,7 +1568,7 @@
         : []);
 
     const lineHTitle = titleSize * 1.32;
-    const lineHDetail = detailSize * (portrait ? 1.82 : 1.72);
+    const lineHDetail = detailSize * (portrait ? 1.82 : 1.86);
     const gapLogoTitle = 18 * base;
     const gapTitleDetail = 18 * base;
     const detailBlockH = detailLines.length
@@ -1626,30 +1719,32 @@
       const r1Raw = ($("rightLine1").value || "").trim();
       const r2 = ($("rightLine2").value || "").trim();
       if (r1Raw || r2) {
+        const prof = RIGHT_PROFILES[state.rightProfile] || RIGHT_PROFILES.white_classic;
         const sizeMode = $("rightSize").value || "normal";
-        const sizeMul = sizeMode === "large" ? 1.18 : (sizeMode === "compact" ? 0.78 : 1.0);
-        const rSize1 = 23.5 * base * sizeMul;
-        const rSize2 = 19 * base * sizeMul;
-        const rGap = 5.5 * base * sizeMul;
-        const rx = w - Math.round(w * (portrait ? 0.023 : 0.013));
-        const ryBase = bottomEdgeY;
-        const colorMode = $("rightColorMode").value || "white";
+        const sizeMul = sizeMode === "large" ? 1.18 : (sizeMode === "compact" ? 0.82 : 1.0);
+        const rSize1 = prof.rSize1 * base * sizeMul;
+        const rSize2 = prof.rSize2 * base * sizeMul;
+        const rGap = prof.rGap * base * sizeMul;
+        const rx = w - Math.round(w * (portrait ? prof.rxPctPortrait : prof.rxPctLandscape));
+        const bOff = Math.round(h * (portrait ? prof.bOffsetPctPortrait : prof.bOffsetPctLandscape));
+        const ryBase = bottomEdgeY - bOff;
+        const colorMode = $("rightColorMode").value || prof.colorMode;
 
         ctx.save();
         ctx.textAlign = "right";
         ctx.textBaseline = "bottom";
-        ctx.shadowColor = "rgba(0,0,0,0.34)";
+        ctx.shadowColor = "rgba(0,0,0," + prof.shadowAlpha + ")";
         ctx.shadowBlur = 2.6 * base;
         ctx.shadowOffsetY = 1.0 * base;
 
         if (r2) {
-          ctx.font = "400 " + rSize2 + "px " + FONT_STACK;
-          ctx.fillStyle = "rgba(248,250,252,0.88)";
+          ctx.font = prof.rWeight2 + " " + rSize2 + "px " + FONT_STACK;
+          ctx.fillStyle = prof.r2Color;
           ctx.fillText(r2, rx, ryBase);
         }
         if (r1Raw) {
           const y1 = r2 ? (ryBase - rSize2 - rGap) : ryBase;
-          ctx.font = "600 " + rSize1 + "px " + FONT_STACK;
+          ctx.font = prof.rWeight1 + " " + rSize1 + "px " + FONT_STACK;
           let pLeft = "", pRight = "";
           if (colorMode === "twotone") {
             const sepIdx = r1Raw.indexOf("|");
@@ -1659,7 +1754,7 @@
             } else {
               const cleanText = r1Raw.replace(/\|/g, "");
               if (cleanText.length >= 2) {
-                const splitAt = Math.max(1, Math.min(cleanText.length - 1, +$("rightSplit").value || Math.ceil(cleanText.length / 2)));
+                const splitAt = Math.max(1, Math.min(cleanText.length - 1, +$("rightSplit").value || prof.split));
                 pLeft = cleanText.slice(0, splitAt);
                 pRight = cleanText.slice(splitAt);
               }
@@ -1676,7 +1771,7 @@
             const rightW = ctx.measureText(pRight).width;
             ctx.fillStyle = "#f8fafc";
             ctx.fillText(pRight, rx, y1);
-            ctx.fillStyle = "#f5bd32";
+            ctx.fillStyle = prof.accentColor || "#f5bd32";
             ctx.fillText(pLeft, rx - rightW, y1);
           } else {
             ctx.fillStyle = "#f8fafc";
@@ -1723,7 +1818,7 @@
     $("titleWeight").value = p.titleWeight || "700";
     $("detailWeight").value = p.detailWeight || "400";
     $("logoStyle").value = p.logoStyle || "borderless";
-    $("logoOutline").value = p.logoOutline != null ? p.logoOutline : 5.5;
+    $("logoOutline").value = p.logoOutline != null ? p.logoOutline : 7;
     $("shadowStrength").value = p.shadowStrength || "medium";
     $("showLogo").checked = p.showLogo !== false;
     $("showTitle").checked = p.showTitle !== false;
@@ -1734,9 +1829,13 @@
     $("includeClock").checked = Boolean(p.includeClock);
     if (p.rightLine1 != null) $("rightLine1").value = p.rightLine1;
     if (p.rightLine2 != null) $("rightLine2").value = p.rightLine2;
-    $("rightColorMode").value = p.rightColorMode || "white";
+    state.rightProfile = RIGHT_PROFILES[p.rightProfile]
+      ? p.rightProfile
+      : (p.rightColorMode === "twotone" ? "twotone_compact" : "white_classic");
+    $("rightColorMode").value = p.rightColorMode || RIGHT_PROFILES[state.rightProfile].colorMode;
     $("rightSize").value = p.rightSize || "normal";
     $("rightSplit").value = p.rightSplit != null ? p.rightSplit : 4;
+    syncRightProfileUI();
     $("rx").value = p.x != null ? p.x : 3;
     $("ry").value = p.y != null ? p.y : 72;
     $("rs").value = p.scale != null ? p.scale : 100;
@@ -1905,6 +2004,7 @@
       includeClock: $("includeClock").checked,
       rightLine1: $("rightLine1").value,
       rightLine2: $("rightLine2").value,
+      rightProfile: state.rightProfile || "white_classic",
       rightColorMode: $("rightColorMode").value,
       rightSize: $("rightSize").value,
       rightSplit: +$("rightSplit").value,
@@ -1978,7 +2078,17 @@
   $("brushSize").oninput = () => { syncRangeLabels(); scheduleSaveState(); };
   $("logoOutline").oninput = () => { syncRangeLabels(); requestRender(); scheduleSaveState(); };
   $("rightSplit").oninput = () => { syncRangeLabels(); requestRender(); scheduleSaveState(); };
-  $("rightColorMode").addEventListener("change", () => { syncRangeLabels(); requestRender(); scheduleSaveState(); });
+  $("btnRightWhite").onclick = () => applyRightProfile("white_classic");
+  $("btnRightTwoTone").onclick = () => applyRightProfile("twotone_compact");
+  $("rightColorMode").addEventListener("change", () => {
+    const cm = $("rightColorMode").value;
+    if (cm === "twotone") state.rightProfile = "twotone_compact";
+    else if (cm === "white") state.rightProfile = "white_classic";
+    syncRightProfileUI();
+    syncRangeLabels();
+    requestRender();
+    scheduleSaveState();
+  });
 
   const syncTimeFromPickers = () => {
     if (!state.manualTime) $("timeInput").value = fmtDate($("datePicker").value, $("clockPicker").value);
@@ -2005,9 +2115,11 @@
     safeDel(LAST_STATE_KEY);
     state.manualTime = false;
     state.manualPlace = false;
+    state.rightProfile = "white_classic";
     $("autoMargin").checked = true;
     $("showGuide").checked = true;
     $("brushSize").value = 32;
+    $("logoOutline").value = 7;
     applyPreset(presets[0]);
     closeDrawer();
     setStatus("Đã đặt lại về mặc định", "#4ade80");
@@ -2191,7 +2303,7 @@
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=10_1").then(reg => {
+    navigator.serviceWorker.register("./sw.js?v=10_2").then(reg => {
       reg.update().catch(() => {});
     }).catch(() => {});
   }
