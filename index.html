@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f172a" />
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Timemark Editor v9.5</title>
+<title>Timemark Editor v9.6</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -277,7 +277,7 @@
       <canvas id="cv" width="900" height="1200"></canvas>
     </div>
     <div class="note">
-      <b>v9.5</b>
+      <b>v9.6</b>
       <span>Tỷ lệ:</span>
       <span id="orientBadge" class="badge">Chưa tải ảnh</span>
       <span id="statusText" style="color:#cbd5e1;">Sẵn sàng</span>
@@ -467,6 +467,7 @@
       <button id="btnAutoDate" type="button">Tính lại Thứ</button>
       <button id="btnExportJson" type="button">Xuất JSON</button>
       <button id="btnImportJson" type="button">Nhập JSON</button>
+      <button id="btnResetDefaults" type="button">Đặt lại gốc</button>
       <input id="jsonInput" type="file" accept="application/json" style="display:none;" />
     </div>
   </div>
@@ -480,6 +481,7 @@
   const STORAGE_KEY = "timemark_presets_v8_5";
   const LOGO_STORAGE_KEY = "timemark_saved_logo_v8_5";
   const EXPORT_SEQ_KEY = "timemark_export_seq_v8_7";
+  const LAST_STATE_KEY = "timemark_last_state_v9_6";
   const WEEKDAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
   const FONT_STACK = 'system-ui, -apple-system, Roboto, "Segoe UI", sans-serif';
 
@@ -613,6 +615,104 @@
   }
   function safeDel(k) {
     try { localStorage.removeItem(k); } catch (e) {}
+  }
+
+  // Tự động lưu thiết lập gần nhất vào bộ nhớ máy để thoát ra mở lại không bị về mặc định
+  let isRestoring = false;
+  let saveStateTimer = 0;
+
+  function collectCurrentSettings() {
+    return {
+      activePreset: state.activePreset || "",
+      title: $("titleInput").value,
+      place: $("placeInput").value,
+      titleWeight: $("titleWeight").value,
+      detailWeight: $("detailWeight").value,
+      logoStyle: $("logoStyle").value,
+      logoOutline: +$("logoOutline").value,
+      shadowStrength: $("shadowStrength").value,
+      showLogo: $("showLogo").checked,
+      showTitle: $("showTitle").checked,
+      showTime: $("showTime").checked,
+      showPlace: $("showPlace").checked,
+      showBar: $("showBar").checked,
+      showGuide: $("showGuide").checked,
+      showRightMark: $("showRightMark").checked,
+      includeClock: $("includeClock").checked,
+      autoMargin: $("autoMargin").checked,
+      rightLine1: $("rightLine1").value,
+      rightLine2: $("rightLine2").value,
+      rightColorMode: $("rightColorMode").value,
+      rightSize: $("rightSize").value,
+      rightSplit: +$("rightSplit").value,
+      brushSize: +$("brushSize").value,
+      x: +$("rx").value,
+      y: +$("ry").value,
+      scale: +$("rs").value,
+      manualPos: Boolean(state.manualPos)
+    };
+  }
+
+  function saveCurrentState() {
+    if (isRestoring) return;
+    safeSet(LAST_STATE_KEY, JSON.stringify(collectCurrentSettings()));
+  }
+
+  function scheduleSaveState() {
+    if (isRestoring) return;
+    clearTimeout(saveStateTimer);
+    saveStateTimer = setTimeout(saveCurrentState, 200);
+  }
+
+  function restoreLastState() {
+    const raw = safeGet(LAST_STATE_KEY);
+    if (!raw) return false;
+    let s;
+    try { s = JSON.parse(raw); } catch (e) { return false; }
+    if (!s || typeof s !== "object") return false;
+
+    isRestoring = true;
+    try {
+      state.activePreset = typeof s.activePreset === "string" ? s.activePreset : "";
+      $("presetName").value = state.activePreset;
+      if (s.title != null) $("titleInput").value = s.title;
+      if (s.place != null) $("placeInput").value = s.place;
+      if (s.titleWeight) $("titleWeight").value = s.titleWeight;
+      if (s.detailWeight) $("detailWeight").value = s.detailWeight;
+      if (s.logoStyle) $("logoStyle").value = s.logoStyle;
+      if (s.logoOutline != null) $("logoOutline").value = s.logoOutline;
+      if (s.shadowStrength) $("shadowStrength").value = s.shadowStrength;
+      if (s.showLogo != null) $("showLogo").checked = Boolean(s.showLogo);
+      if (s.showTitle != null) $("showTitle").checked = Boolean(s.showTitle);
+      if (s.showTime != null) $("showTime").checked = Boolean(s.showTime);
+      if (s.showPlace != null) $("showPlace").checked = Boolean(s.showPlace);
+      if (s.showBar != null) $("showBar").checked = Boolean(s.showBar);
+      if (s.showGuide != null) $("showGuide").checked = Boolean(s.showGuide);
+      if (s.showRightMark != null) $("showRightMark").checked = Boolean(s.showRightMark);
+      if (s.includeClock != null) $("includeClock").checked = Boolean(s.includeClock);
+      if (s.autoMargin != null) $("autoMargin").checked = Boolean(s.autoMargin);
+      if (s.rightLine1 != null) $("rightLine1").value = s.rightLine1;
+      if (s.rightLine2 != null) $("rightLine2").value = s.rightLine2;
+      if (s.rightColorMode) $("rightColorMode").value = s.rightColorMode;
+      if (s.rightSize) $("rightSize").value = s.rightSize;
+      if (s.rightSplit != null) $("rightSplit").value = s.rightSplit;
+      if (s.brushSize != null) $("brushSize").value = s.brushSize;
+      if (s.x != null) $("rx").value = s.x;
+      if (s.y != null) $("ry").value = s.y;
+      if (s.scale != null) $("rs").value = s.scale;
+      state.manualPos = Boolean(s.manualPos);
+      state.pos.x = (+$("rx").value) / 100;
+      state.pos.y = (+$("ry").value) / 100;
+      state.scale = (+$("rs").value) / 100;
+      // Ngày giờ luôn cập nhật theo hôm nay khi mở lại app (nhưng vẫn giữ tùy chọn kèm HH:MM)
+      $("timeInput").value = fmtDate($("datePicker").value, $("clockPicker").value);
+      syncRangeLabels();
+      renderPresetBar();
+      requestRender();
+    } finally {
+      isRestoring = false;
+    }
+    return true;
   }
 
   function buildExportFileName() {
@@ -843,6 +943,7 @@
         $("placeInput").value = text;
         state.manualPlace = false;
         requestRender();
+        scheduleSaveState();
         setStatus("Đã cập nhật vị trí GPS", "#4ade80");
       } else if (force) {
         $("placeInput").value = coordFallback;
@@ -1437,6 +1538,7 @@
     syncRangeLabels();
     renderPresetBar();
     requestRender();
+    saveCurrentState();
   }
 
   function renderPresetBar() {
@@ -1540,6 +1642,7 @@
     state.manualPos = false;
     $("autoMargin").checked = true;
     requestRender();
+    saveCurrentState();
     setStatus("Đã căn lề tự động");
   };
 
@@ -1666,10 +1769,10 @@
     fr.readAsText(f);
   };
 
-  $("brushSize").oninput = syncRangeLabels;
-  $("logoOutline").oninput = () => { syncRangeLabels(); requestRender(); };
-  $("rightSplit").oninput = () => { syncRangeLabels(); requestRender(); };
-  $("rightColorMode").addEventListener("change", () => { syncRangeLabels(); requestRender(); });
+  $("brushSize").oninput = () => { syncRangeLabels(); scheduleSaveState(); };
+  $("logoOutline").oninput = () => { syncRangeLabels(); requestRender(); scheduleSaveState(); };
+  $("rightSplit").oninput = () => { syncRangeLabels(); requestRender(); scheduleSaveState(); };
+  $("rightColorMode").addEventListener("change", () => { syncRangeLabels(); requestRender(); scheduleSaveState(); });
 
   const syncTimeFromPickers = () => {
     if (!state.manualTime) {
@@ -1683,14 +1786,26 @@
     state.manualTime = false;
     $("timeInput").value = fmtDate($("datePicker").value, $("clockPicker").value);
     requestRender();
+    scheduleSaveState();
   });
   $("timeInput").oninput = () => { state.manualTime = true; requestRender(); };
-  $("placeInput").oninput = () => { state.manualPlace = true; requestRender(); };
+  $("placeInput").oninput = () => { state.manualPlace = true; requestRender(); scheduleSaveState(); };
   $("btnAutoDate").onclick = () => {
     state.manualTime = false;
     $("timeInput").value = fmtDate($("datePicker").value, $("clockPicker").value);
     requestRender();
     setStatus("Đã tính lại thứ/ngày");
+  };
+  $("btnResetDefaults").onclick = () => {
+    if (!confirm("Đưa toàn bộ thiết lập hiển thị về mặc định ban đầu? (Logo & các preset đã lưu vẫn được giữ nguyên)")) return;
+    safeDel(LAST_STATE_KEY);
+    state.manualTime = false;
+    state.manualPlace = false;
+    $("autoMargin").checked = true;
+    $("showGuide").checked = true;
+    $("brushSize").value = 32;
+    applyPreset(presets[0]);
+    setStatus("Đã đặt lại về mặc định", "#4ade80");
   };
 
   [
@@ -1699,8 +1814,8 @@
     "rightLine1", "rightLine2", "rightColorMode", "rightSize", "titleWeight", "detailWeight",
     "logoStyle", "shadowStrength"
   ].forEach(id => {
-    $(id).addEventListener("input", requestRender);
-    $(id).addEventListener("change", requestRender);
+    $(id).addEventListener("input", () => { requestRender(); scheduleSaveState(); });
+    $(id).addEventListener("change", () => { requestRender(); scheduleSaveState(); });
   });
 
   ["rx", "ry", "rs"].forEach(id => {
@@ -1711,6 +1826,7 @@
       state.scale = (+$("rs").value) / 100;
       syncRangeLabels();
       requestRender();
+      scheduleSaveState();
     });
   });
 
@@ -1827,11 +1943,16 @@
   });
 
   const endPointer = () => {
+    if (state.drag === "move") saveCurrentState();
     state.drag = null;
     state.currentStroke = null;
   };
   cv.addEventListener("pointerup", endPointer);
   cv.addEventListener("pointercancel", endPointer);
+  window.addEventListener("pagehide", saveCurrentState);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") saveCurrentState();
+  });
 
   // Mở / đóng hộp tùy chọn
   document.querySelectorAll(".collapse-hdr").forEach(btn => {
@@ -1876,7 +1997,9 @@
     cv.width = 900;
     cv.height = 1200;
     updateOrientationBadge();
-    applyPreset(presets[0]);
+    if (!restoreLastState()) {
+      applyPreset(presets[0]);
+    }
   };
   im.src = placeholder.toDataURL("image/jpeg", 0.88);
 })();
@@ -1889,7 +2012,7 @@
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=9_5").then(reg => {
+    navigator.serviceWorker.register("./sw.js?v=9_6").then(reg => {
       reg.update().catch(() => {});
     }).catch(() => {});
   }
