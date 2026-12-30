@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f172a" />
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Timemark Editor v10.5</title>
+<title>Timemark Editor v10.6</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -495,7 +495,7 @@
     <button id="btnOpenDrawer" type="button" class="icon-btn" aria-label="Mở cài đặt nâng cao" aria-controls="settingsDrawer" aria-expanded="false">
       <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
     </button>
-    <div class="brand-title">Timemark<span class="brand-ver">v10.5</span></div>
+    <div class="brand-title">Timemark<span class="brand-ver">v10.6</span></div>
   </div>
   <div class="gps-chip" id="topStatusChip" title="Trạng thái">
     <span class="gps-dot" id="topStatusDot"></span>
@@ -643,7 +643,7 @@
           <span id="logoStatus">Logo mặc định</span>
           <button id="btnClearLogo" type="button" class="btn-sm" style="display:none;">Xóa logo lưu</button>
         </div>
-        <div class="hint-mini">Chỉ tự tách nền đen (lỗi lưu qua Zalo/iPhone). Logo nền trắng hoặc màu khác sẽ giữ nguyên như gốc; logo quá nhỏ/dư viền trong suốt sẽ tự căn cỡ chuẩn.</div>
+        <div class="hint-mini">Chỉ tự tách nền đen (lỗi Zalo/iOS). Logo có nền màu/trắng được giữ nguyên, tự bo góc tròn mượt và không đóng viền trắng ngoài.</div>
       </div>
 
       <div class="row">
@@ -751,7 +751,7 @@
       <input id="jsonInput" type="file" accept="application/json" style="display:none;" />
     </div>
 
-    <div class="drawer-note">Timemark Editor v10.5 · Tự nhớ cài đặt, logo &amp; preset trên máy</div>
+    <div class="drawer-note">Timemark Editor v10.6 · Tự nhớ cài đặt, logo &amp; preset trên máy</div>
   </div>
 </aside>
 
@@ -906,6 +906,7 @@
     img: null,
     hasUserPhoto: false,
     logo: null,
+    logoHasBg: false,
     tool: "drag",
     pos: { x: 0.03, y: 0.72 },
     scale: 1,
@@ -1158,6 +1159,7 @@
     let cleaned = false;
     let trimmed = false;
     let upscaled = false;
+    let hasSolidBg = false;
 
     try {
       const imgData = tctx.getImageData(0, 0, w, h);
@@ -1210,12 +1212,15 @@
         }
       }
 
-      // Cắt sát vùng trong suốt thừa (chỉ áp dụng với pixel alpha <= 20; KHÔNG đụng tới nền trắng/màu)
+      // Cắt sát vùng trong suốt thừa & đo tỷ lệ điểm ảnh đặc để nhận diện logo có nền thẻ đặc
       let minX = w, minY = h, maxX = -1, maxY = -1;
+      let opaqueCount = 0;
       for (let y = 0; y < h; y++) {
         const row = y * w * 4;
         for (let x = 0; x < w; x++) {
-          if (d[row + x * 4 + 3] > 20) {
+          const a = d[row + x * 4 + 3];
+          if (a >= 220) opaqueCount++;
+          if (a > 20) {
             if (x < minX) minX = x;
             if (x > maxX) maxX = x;
             if (y < minY) minY = y;
@@ -1247,6 +1252,7 @@
           trimmed = true;
         }
       }
+      hasSolidBg = opaqueCount / Math.max(1, w * h) >= 0.90;
     } catch (e) {}
 
     // Nếu logo nạp vào quá nhỏ, kéo kích thước lên mượt để sắc nét & cân đối như form mặc định
@@ -1269,7 +1275,7 @@
       }
     }
 
-    return { canvas: tmp, cleaned, trimmed, upscaled };
+    return { canvas: tmp, cleaned, trimmed, upscaled, hasSolidBg };
   }
 
   function logoProcessLabel(info, isOld) {
@@ -1288,18 +1294,20 @@
   function saveLogoToStorage(im) {
     const trySave = maxSide => {
       const res = cleanLogoCanvas(im, maxSide);
-      if (!res.canvas) return { ok: false, cleaned: false, trimmed: false, upscaled: false, dataUrl: "" };
+      if (!res.canvas) return { ok: false, cleaned: false, trimmed: false, upscaled: false, hasSolidBg: false, dataUrl: "" };
       const dataUrl = res.canvas.toDataURL("image/png");
       const ok = safeSet(LOGO_STORAGE_KEY, dataUrl);
-      return { ok, cleaned: res.cleaned, trimmed: res.trimmed, upscaled: res.upscaled, dataUrl };
+      return { ok, cleaned: res.cleaned, trimmed: res.trimmed, upscaled: res.upscaled, hasSolidBg: res.hasSolidBg, dataUrl };
     };
     let saved = trySave(1000);
     if (!saved.ok) saved = trySave(700);
+    state.logoHasBg = Boolean(saved.hasSolidBg);
     const modified = saved.cleaned || saved.trimmed || saved.upscaled;
     if (modified && saved.dataUrl) {
       const fixed = new Image();
       fixed.onload = () => {
         state.logo = fixed;
+        state.logoHasBg = Boolean(saved.hasSolidBg);
         logoCache.src = null;
         requestRender();
       };
@@ -1322,6 +1330,7 @@
         const fixed = new Image();
         fixed.onload = () => {
           state.logo = fixed;
+          state.logoHasBg = Boolean(res.hasSolidBg);
           logoCache.src = null;
           updateLogoUI(true, logoProcessLabel(res, true), "#4ade80");
           requestRender();
@@ -1330,6 +1339,7 @@
         return;
       }
       state.logo = im;
+      state.logoHasBg = Boolean(res.hasSolidBg);
       logoCache.src = null;
       updateLogoUI(true);
       requestRender();
@@ -1718,8 +1728,9 @@
     const titleW = $("titleWeight").value;
     const detailW = $("detailWeight").value;
 
+    const useSolidLogoCard = isBorderless && state.logo && state.logoHasBg;
     const logoW = isFullCard ? 196 * base : (isBorderless ? 192 * base : 148 * base);
-    const logoH = isFullCard ? 84 * base : (isBorderless ? 66 * base : 58 * base);
+    const logoH = isFullCard ? 84 * base : (isBorderless ? (useSolidLogoCard ? 91 * base : 66 * base) : 58 * base);
     const titleSize = 29 * base;
     const detailSize = 23.5 * base;
     const barW = Math.max(2, 3.6 * base);
@@ -1746,7 +1757,7 @@
 
     const lineHTitle = titleSize * 1.32;
     const lineHDetail = detailSize * (portrait ? 1.82 : 1.86);
-    const gapLogoTitle = 18 * base;
+    const gapLogoTitle = useSolidLogoCard ? 21 * base : 18 * base;
     const gapTitleDetail = 18 * base;
     const detailBlockH = detailLines.length
       ? ((detailLines.length - 1) * lineHDetail + detailSize)
@@ -1787,7 +1798,19 @@
           const dw = state.logo.naturalWidth * r;
           const dh = state.logo.naturalHeight * r;
           maxW = Math.max(maxW, dw);
-          drawLogoWithOutline(state.logo, x, y + (logoH - dh) / 2, dw, dh, outlinePx, base);
+          if (useSolidLogoCard) {
+            const ly = y + (logoH - dh);
+            const rad = Math.min(dw, dh) * 0.095;
+            ctx.save();
+            roundRect(ctx, x, ly, dw, dh, rad);
+            ctx.clip();
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(state.logo, x, ly, dw, dh);
+            ctx.restore();
+          } else {
+            drawLogoWithOutline(state.logo, x, y + (logoH - dh) / 2, dw, dh, outlinePx, base);
+          }
         } else {
           ctx.save();
           ctx.textAlign = "left";
@@ -2143,6 +2166,7 @@
   $("btnClearLogo").onclick = () => {
     safeDel(LOGO_STORAGE_KEY);
     state.logo = null;
+    state.logoHasBg = false;
     logoCache.src = null;
     $("logoInput").value = "";
     updateLogoUI(false);
@@ -2512,7 +2536,7 @@
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=10_5").then(reg => {
+    navigator.serviceWorker.register("./sw.js?v=10_6").then(reg => {
       reg.update().catch(() => {});
     }).catch(() => {});
   }
